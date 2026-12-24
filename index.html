@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sheik Nawaz — Graphic, UI &amp; AI Creative Designer</title>
+  <meta name="description" content="Portfolio of Sheik Nawaz, Graphic, UI &amp; AI Creative Designer." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./vendor/lenis/lenis.css" />
+  <link rel="stylesheet" href="./css/style.css?v=26" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/jsm/",
+      "lenis": "./vendor/lenis/lenis.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Full-viewport 3D WebGL interactive stage -->
+  <canvas id="stage-3d" aria-hidden="true"></canvas>
+
+  <!-- Quiet Editorial Top Navigation Bar -->
+  <header class="glass-header" id="site-header">
+    <div class="header-shell">
+      <a class="brand-pill" href="#page-home" aria-label="Sheik Nawaz home">
+        <span class="brand-mark brand-avatar" aria-hidden="true">
+          <img src="./assets/avatar-face.webp" alt="" width="32" height="32" />
+        </span>
+        <span class="brand-name">Sheik Nawaz</span>
+      </a>
+
+      <nav class="liquid-dock" id="primary-nav" aria-label="Primary navigation">
+        <span class="liquid-pill-highlight" id="nav-highlight" aria-hidden="true"></span>
+        <a class="nav-item is-active" href="#page-home" data-section="page-home">Home</a>
+        <a class="nav-item" href="#page-about" data-section="page-about">About</a>
+        <a class="nav-item" href="#page-journey" data-section="page-journey">Journey</a>
+        <a class="nav-item" href="#page-works" data-section="page-works">Works</a>
+        <a class="nav-item" href="#page-contact" data-section="page-contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          class="cta-pill"
+          id="quick-contact-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="quick-contact-popover"
+        >
+          <span>Direct info</span>
+        </button>
+
+        <button
+          class="mobile-toggle"
+          id="mobile-nav-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+          aria-label="Open navigation menu"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="glass-popover" id="quick-contact-popover" hidden>
+      <div class="popover-row">
+        <span class="popover-label">Email</span>
+        <a class="popover-value" href="mailto:nawazshaik00001@gmail.com">nawazshaik00001@gmail.com</a>
+        <button class="copy-chip" type="button" data-copy="nawazshaik00001@gmail.com">Copy</button>
+      </div>
+      <div class="popover-row">
+        <span class="popover-label">Phone</span>
+        <a class="popover-value" href="tel:+919398435661">+91 9398435661</a>
+        <button class="copy-chip" type="button" data-copy="+919398435661">Copy</button>
+      </div>
+      <div class="popover-row">
+        <span class="popover-label">Base</span>
+        <span class="popover-value">Bangalore, India</span>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" data-lenis-prevent hidden>
+      <a class="mobile-nav-link is-active" href="#page-home" data-section="page-home">Home</a>
+      <a class="mobile-nav-link" href="#page-about" data-section="page-about">About</a>
+      <a class="mobile-nav-link" href="#page-journey" data-section="page-journey">Journey</a>
+      <a class="mobile-nav-link" href="#page-works" data-section="page-works">Works</a>
+      <a class="mobile-nav-link" href="#page-contact" data-section="page-contact">Contact</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- PAGE 1: INTERACTIVE HERO -->
+    <section class="page-panel page-home" id="page-home" aria-label="Home">
+      <div class="page-inner home-grid">
+        <div class="home-copy">
+          <h1 class="hero-title">Sheik<br />Nawaz</h1>
+          <p class="hero-role">Graphic, UI &amp; AI Creative Designer</p>
+          <p class="hero-lead">
+            Brand identity, advertising campaigns, and AI-assisted motion built with engineering discipline
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" id="hero-primary-action" href="#page-about">
+              <span>Explore story</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5V19M12 19L6 13M12 19L18 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <button class="text-action" id="hero-contact-trigger" type="button">
+              Get in touch
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-spacer" id="character-anchor">
+          <div class="portrait-hit-zone" id="portrait-hit-zone" aria-hidden="true"></div>
+          <img
+            class="stage-fallback"
+            id="stage-fallback"
+            src="./assets/center-fallback.webp"
+            alt="Stylized 3D portrait of Sheik Nawaz"
+            hidden
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ABOUT ME (DESIGNER) -->
+    <section class="page-panel page-about" id="page-about" aria-label="About me">
+      <div class="page-inner about-grid">
+        <div class="stage-spacer about-spacer" id="about-character-anchor">
+          <div class="portrait-hit-zone about-hit-zone" id="about-hit-zone" aria-hidden="true"></div>
+          <img
+            class="stage-fallback about-fallback"
+            id="about-fallback"
+            src="./assets/p2-center-fallback.webp"
+            alt="Stylized 3D Designer portrait of Sheik Nawaz"
+            hidden
+          />
+        </div>
+
+        <div class="about-copy">
+          <h2 class="section-title">About me</h2>
+          <p class="manifesto-quote">
+            “Every great design starts with a problem. Mine was discovering that engineering taught me how to think, while design taught me how to communicate.”
+          </p>
+          <p class="body-copy">
+            I am a graphic designer with 2+ years of experience creating visual content across social media, branding, and digital marketing—collaborating with clients in automotive, real estate, fitness, and F&amp;B to deliver creative work aligned with business goals.
+          </p>
+          <p class="body-copy">
+            I started my career as a Graduate Engineer Trainee at Wheels India Limited in Chennai, building a structured approach to complex problems. Today, I combine design thinking, engineering precision, and AI-assisted workflows at Digital Marketer Land in Bangalore to create impactful digital experiences.
+          </p>
+
+          <div class="dual-ledger">
+            <div class="ledger-col">
+              <h3>Engineer's mind</h3>
+              <p>Analytical structure, problem framing, and systems precision from material engineering</p>
+            </div>
+            <div class="ledger-col">
+              <h3>Designer's heart</h3>
+              <p>Brand storytelling, visual hierarchy, and AI-assisted motion across campaigns</p>
+            </div>
+          </div>
+
+          <div class="about-actions">
+            <a class="btn-primary" id="about-journey-action" href="#page-journey">
+              <span>View journey</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5V19M12 19L6 13M12 19L18 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a class="text-action" id="about-resume-action" href="./assets/Sheik_Nawaz_Resume.pdf" target="_blank" rel="noopener noreferrer">Know more ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: MY ARTISTIC JOURNEY (Lined Reveal + 360° Background Cap + Creative Stack) -->
+    <section class="page-panel page-journey" id="page-journey" aria-label="My artistic journey">
+      <div class="journey-runway" id="journey-runway">
+        <!-- Lenis-style Sticky 3D Rotating Background Layer (low opacity behind typography) -->
+        <div class="journey-bg-sticky" id="journey-bg-sticky" aria-hidden="true">
+          <canvas id="hat-3d"></canvas>
+          <img class="hat-fallback" id="hat-fallback" src="./assets/hat-fallback.webp" alt="" hidden />
+        </div>
+
+        <!-- Foreground Progressive Lined Journey Timeline -->
+        <div class="page-inner journey-fg">
+          <div class="section-head-split journey-header">
+            <div>
+              <h2 class="section-title">Career journey</h2>
+              <p class="section-lead">
+                From Material Engineering to brand design and AI workflows in Bangalore
+              </p>
+            </div>
+            <div class="horizon-head-links">
+              <a class="text-action" id="horizon-tools-link" href="#journey-tools">Creative stack</a>
+              <a class="text-action" id="journey-works-link" href="#page-works">Jump to works</a>
+            </div>
+          </div>
+
+          <div class="timeline-stage" id="timeline-stage">
+            <div class="timeline-spine" id="timeline-spine" aria-hidden="true">
+              <div class="timeline-spine-fill" id="timeline-spine-fill"></div>
+            </div>
+
+            <ol class="timeline-list" id="timeline-list">
+              <li class="milestone-row is-left is-revealed is-active" data-milestone="0">
+                <div class="milestone-copy milestone-primary">
+                  <span class="milestone-inline-date">2024 Mid</span>
+                  <h3 class="milestone-role">Graduate Engineer Trainee</h3>
+                  <p class="milestone-org">Wheels India Limited, Chennai</p>
+                  <p class="milestone-desc">Built structured engineering problem-solving, drafting precision, and technical execution habits</p>
+                </div>
+                <span class="milestone-node" aria-hidden="true"></span>
+                <div class="milestone-copy milestone-date-col">
+                  <span class="milestone-date">2024 Mid</span>
+                </div>
+              </li>
+
+              <li class="milestone-row is-right" data-milestone="1">
+                <div class="milestone-copy milestone-date-col">
+                  <span class="milestone-date">2024 Dec – Present</span>
+                </div>
+                <span class="milestone-node" aria-hidden="true"></span>
+                <div class="milestone-copy milestone-primary">
+                  <span class="milestone-inline-date">2024 Dec – Present</span>
+                  <h3 class="milestone-role">Graphic Designer</h3>
+                  <p class="milestone-org">Digital Marketer Land, Bangalore</p>
+                  <p class="milestone-desc">Delivering brand identity, outdoor advertising, and social campaigns across automotive, real estate, fitness, and F&amp;B</p>
+                </div>
+              </li>
+
+              <li class="milestone-row is-left" data-milestone="2">
+                <div class="milestone-copy milestone-primary">
+                  <span class="milestone-inline-date">2025 Mid</span>
+                  <h3 class="milestone-role">AI adaptation</h3>
+                  <p class="milestone-org">Production workflow integration</p>
+                  <p class="milestone-desc">Mapped client campaign requirements to generative image and motion tools across daily studio delivery</p>
+                </div>
+                <span class="milestone-node" aria-hidden="true"></span>
+                <div class="milestone-copy milestone-date-col">
+                  <span class="milestone-date">2025 Mid</span>
+                </div>
+              </li>
+
+              <li class="milestone-row is-right" data-milestone="3">
+                <div class="milestone-copy milestone-date-col">
+                  <span class="milestone-date">2026</span>
+                </div>
+                <span class="milestone-node" aria-hidden="true"></span>
+                <div class="milestone-copy milestone-primary">
+                  <span class="milestone-inline-date">2026</span>
+                  <h3 class="milestone-role">AI Creative Designer</h3>
+                  <p class="milestone-org">Hybrid direction &amp; systems</p>
+                  <p class="milestone-desc">Combining engineering rigor, brand direction, and AI synthesis across print, digital, and motion formats</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canva-Matching Skills & Tools Page (with all original + new tools & 3D logo slots) -->
+      <div class="page-inner journey-shell canva-tools-band" id="journey-tools">
+        <div class="canva-tools-head">
+          <h2 class="canva-tools-title">Skills &amp; tools</h2>
+          <p class="canva-tools-sub">
+            Core software, AI workflows, and creative disciplines across brand, campaign, and motion work
+          </p>
+        </div>
+
+        <div class="canva-cards-stage" aria-label="Skills and tools overview">
+          <!-- Interactive 3D logo assets positioned around the 3 cards -->
+          <div class="tool-orb orb-chatgpt" data-logo-slot="chatgpt" title="ChatGPT" aria-hidden="true">
+            <img src="./assets/logos/chatgpt.webp" alt="" width="76" height="76" draggable="false" />
+          </div>
+
+          <div class="tool-orb orb-claude" data-logo-slot="claude" title="Claude" aria-hidden="true">
+            <img src="./assets/logos/claude.webp" alt="" width="68" height="68" draggable="false" />
+          </div>
+
+          <div class="tool-orb orb-gemini" data-logo-slot="gemini" title="Google Gemini" aria-hidden="true">
+            <img src="./assets/logos/gemini.webp" alt="" width="68" height="68" draggable="false" />
+          </div>
+
+          <div class="tool-orb orb-canva" data-logo-slot="canva" title="Canva" aria-hidden="true">
+            <img src="./assets/logos/canva.webp" alt="" width="74" height="74" draggable="false" />
+          </div>
+
+          <div class="canva-cards-grid">
+            <article class="canva-card canva-card-1">
+              <h3 class="canva-card-title"><span class="canva-num">01.</span> Core Design</h3>
+              <p class="canva-card-eyebrow">Software</p>
+              <ul class="canva-skill-list">
+                <li>Photoshop</li>
+                <li>Illustrator</li>
+                <li>InDesign</li>
+                <li>Figma</li>
+                <li>Canva</li>
+                <li>Framer</li>
+              </ul>
+            </article>
+
+            <article class="canva-card canva-card-2">
+              <h3 class="canva-card-title"><span class="canva-num">02.</span> Artificial Intelligence</h3>
+              <p class="canva-card-eyebrow">Synthesis</p>
+              <ul class="canva-skill-list">
+                <li>ChatGPT</li>
+                <li>Gemini</li>
+                <li>Claude</li>
+                <li>Google Antigravity</li>
+                <li>Adobe Firefly</li>
+                <li>Prompt Engineering</li>
+              </ul>
+            </article>
+
+            <article class="canva-card canva-card-3">
+              <h3 class="canva-card-title"><span class="canva-num">03.</span> Disciplines</h3>
+              <p class="canva-card-eyebrow">Creative &amp; motion</p>
+              <ul class="canva-skill-list">
+                <li>Brand Identity</li>
+                <li>Advertising</li>
+                <li>Visual Storytelling</li>
+                <li>Content Design &amp; Motion Design</li>
+                <li>Premiere Pro</li>
+                <li>CapCut</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="tool-orb orb-ai" data-logo-slot="illustrator" title="Adobe Illustrator" aria-hidden="true">
+            <img src="./assets/logos/illustrator.webp" alt="" width="80" height="80" draggable="false" />
+          </div>
+
+          <div class="tool-orb orb-figma" data-logo-slot="figma" title="Figma" aria-hidden="true">
+            <img src="./assets/logos/figma.webp" alt="" width="76" height="76" draggable="false" />
+          </div>
+
+          <div class="tool-orb orb-ps" data-logo-slot="photoshop" title="Adobe Photoshop" aria-hidden="true">
+            <img src="./assets/logos/photoshop.webp" alt="" width="80" height="80" draggable="false" />
+          </div>
+        </div>
+
+        <div class="canva-tools-foot">
+          <a class="text-action" id="journey-next-contact" href="#page-contact">Start a project</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: SELECTED WORKS (Static Hover-to-Fan Studio Folders) -->
+    <section class="page-panel page-works" id="page-works" aria-label="Selected works">
+      <!-- Full-Viewport Pinterest-Inspired Orbital "My Works" Showcase (above untouched Studio Folders) -->
+      <div class="orbital-runway" id="orbital-runway" aria-label="Featured works orbital dial">
+        <div class="orbital-sticky" id="orbital-sticky">
+          <div class="orbital-pillar" aria-hidden="true"></div>
+          <div class="orbital-grid-marks" aria-hidden="true">
+            <span class="orb-cross">+</span>
+            <span class="orb-cross">+</span>
+            <span class="orb-cross">+</span>
+            <span class="orb-cross">+</span>
+          </div>
+
+          <div class="orbital-header">
+            <div class="orbital-meta-top">
+              <span class="orbital-meta-label">Sheik Nawaz</span>
+            </div>
+
+            <div class="orbital-wordmark" aria-hidden="true">
+              <div class="orbital-marquee orbital-marquee-solid" id="orbital-marquee-solid">
+                <span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span>
+              </div>
+              <div class="orbital-marquee orbital-marquee-outline" id="orbital-marquee-outline">
+                <span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span><span>MY WORKS</span>
+              </div>
+            </div>
+
+            <div class="orbital-meta-sub">
+              <span class="orbital-meta-label">Visual archive</span>
+              <span class="orbital-meta-label">Graphic, UI &amp; AI Creative Designer</span>
+            </div>
+          </div>
+
+          <div class="orbital-stage" id="orbital-viewport">
+            <div class="orbital-ring-wrap" aria-hidden="true">
+              <svg class="orbital-ring-svg" id="orbital-ring-svg" viewBox="0 0 800 800" fill="none">
+                <defs>
+                  <path id="orbital-ring-path" d="M 400,400 m -330,0 a 330,330 0 1,1 660,0 a 330,330 0 1,1 -660,0" />
+                </defs>
+                <circle cx="400" cy="400" r="356" stroke="rgba(22,22,21,0.12)" stroke-width="1" stroke-dasharray="3 6" />
+                <circle cx="400" cy="400" r="306" stroke="rgba(22,22,21,0.08)" stroke-width="1" />
+                <text class="orbital-ring-text">
+                  <textPath href="#orbital-ring-path" startOffset="0%">
+                    My Works · My Works · My Works · My Works · My Works · My Works · My Works · My Works · My Works · My Works ·
+                  </textPath>
+                </text>
+              </svg>
+            </div>
+
+            <span class="orbital-pointer" aria-hidden="true">
+              <svg width="10" height="8" viewBox="0 0 10 8" fill="currentColor"><path d="M5 0L10 8H0L5 0Z" /></svg>
+            </span>
+
+            <div class="orbital-track" id="orbital-track" role="region" aria-label="Interactive poster dial">
+              <!-- 8 poster cards injected by orbitaldial.js -->
+            </div>
+          </div>
+
+          <div class="orbital-controls">
+            <div class="orbital-readout">
+              <span class="orbital-counter" id="orbital-counter">01 / 08</span>
+              <span class="orbital-active-title" id="orbital-active-title">Cristiano Ronaldo CR7</span>
+              <span class="orbital-active-cat" id="orbital-active-cat">Vector art</span>
+            </div>
+            <div class="orbital-actions">
+              <button class="orbital-nav-btn" id="orbital-prev-btn" type="button" aria-label="Previous work">Prev</button>
+              <button class="orbital-nav-btn" id="orbital-next-btn" type="button" aria-label="Next work">Next</button>
+              <button class="orbital-inspect-btn" id="orbital-inspect-btn" type="button">Inspect</button>
+              <a class="text-action orbital-skip-link" id="orbital-skip-folders" href="#folders-grid">Folders below</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-inner works-folders-shell">
+        <div class="section-head-split works-head">
+          <div>
+            <h2 class="section-title">Selected works</h2>
+            <p class="section-lead">
+              Hover a folder to spread its campaign sheets open, then click any sheet to inspect
+            </p>
+          </div>
+          <div class="works-head-actions">
+            <label class="swap-artwork-btn" id="studio-upload-wrap" for="work-media-input" hidden>
+              <span>Upload artwork</span>
+              <input id="work-media-input" type="file" accept="image/*,video/mp4,video/webm" />
+            </label>
+            <button class="text-action" id="brief-inquire-btn" type="button">Request similar work</button>
+          </div>
+        </div>
+
+        <div class="folders-grid" id="folders-grid" aria-label="Project category folders">
+          <!-- Interactive grounded studio folders injected by works.js -->
+        </div>
+      </div>
+
+      <!-- Focused Work Lightbox Modal -->
+      <div class="work-lightbox" id="work-lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+        <div class="lightbox-card" data-lenis-prevent>
+          <button class="lightbox-close" id="lightbox-close-btn" type="button" aria-label="Close work detail">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div class="lightbox-media" id="lightbox-media"></div>
+          <div class="lightbox-info">
+            <span class="brief-category" id="lightbox-cat"></span>
+            <h3 class="lightbox-title" id="lightbox-title"></h3>
+            <p class="lightbox-copy" id="lightbox-copy"></p>
+            <div class="lightbox-specs">
+              <div>
+                <span class="spec-label" id="lightbox-deliv-label">Deliverables</span>
+                <span class="spec-val" id="lightbox-deliv"></span>
+              </div>
+              <div>
+                <span class="spec-label" id="lightbox-tools-label">Stack</span>
+                <span class="spec-val" id="lightbox-tools"></span>
+              </div>
+            </div>
+            <div class="brief-actions">
+              <button class="btn-primary" id="lightbox-inquire-btn" type="button">Request similar work</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: CERTIFICATIONS (Lenis-driven Flat Linear Track) -->
+    <section class="page-panel page-certs" id="page-certs" aria-label="Certifications">
+      <div class="certs-runway" id="certs-runway">
+        <div class="certs-sticky" id="certs-sticky">
+          <div class="certs-header-triad page-inner">
+            <h2 class="section-title certs-heading">Certifications</h2>
+          </div>
+
+          <div class="certs-cinema-band" id="certs-stage" tabindex="0" aria-label="Certificates carousel. Use scroll or left and right arrow keys.">
+            <div class="certs-track" id="certs-track"></div>
+          </div>
+
+          <div class="certs-footer-bar page-inner">
+            <div class="certs-active-meta">
+              <div class="certs-active-heading">
+                <h3 class="certs-active-title" id="certs-active-title">Claude 101</h3>
+                <span class="certs-pill" id="certs-active-pill">Claude Academy · Dec 2026</span>
+              </div>
+              <div class="certs-progress-track" aria-hidden="true">
+                <div class="certs-progress-fill" id="certs-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="certs-controls">
+              <span class="certs-counter" id="certs-counter">01 / 07</span>
+              <div class="certs-nav-group">
+                <button class="orbital-nav-btn" id="certs-prev-btn" type="button" aria-label="Previous certificate">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button class="orbital-nav-btn" id="certs-next-btn" type="button" aria-label="Next certificate">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+              <button class="orbital-inspect-btn" id="certs-inspect-btn" type="button">Inspect</button>
+              <button class="orbital-nav-btn" id="certs-jump-next-btn" type="button">Next section ↓</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: TECHNICAL & PROGRAMMING SKILLS (Cosmic Black-Hole Dossier) -->
+    <section class="page-panel page-code" id="page-code" aria-label="Technical skills">
+      <picture class="code-hole-bg" aria-hidden="true">
+        <source media="(max-width: 768px)" srcset="./assets/code-blackhole-sm.webp" />
+        <img src="./assets/code-blackhole.webp" alt="" loading="eager" decoding="async" />
+      </picture>
+      <div class="code-hole-scrim" aria-hidden="true"></div>
+
+      <div class="page-inner code-fg">
+        <div class="code-dossier">
+          <header class="code-header">
+            <h2 class="code-heading" data-type="heading">Also speaks to computers</h2>
+            <p class="code-subtitle">
+              <span class="code-subtitle-lead" data-type="sub">(not just pixels)</span>
+            </p>
+          </header>
+
+          <div class="code-ledger-grid" aria-label="Technical skills ledger">
+            <div class="code-group" data-type-group="1">
+              <h3 class="code-group-label">
+                <span class="code-group-num" data-type="meta">01</span>
+                <span data-type="label">Code &amp; Web</span>
+              </h3>
+              <ul class="code-ledger-list">
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">Python</span></span>
+                </li>
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">SQL</span></span>
+                </li>
+                <li class="code-ledger-row">
+                  <span class="code-skill-name">
+                    <span data-type="skill">HTML · CSS · JS</span>
+                    <em class="code-skill-note" data-type="note">(basic understanding)</em>
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="code-group" data-type-group="2">
+              <h3 class="code-group-label">
+                <span class="code-group-num" data-type="meta">02</span>
+                <span data-type="label">Data &amp; ETL</span>
+              </h3>
+              <ul class="code-ledger-list">
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">Alteryx &amp; ETL</span></span>
+                </li>
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">Microsoft Excel</span></span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="code-group" data-type-group="3">
+              <h3 class="code-group-label">
+                <span class="code-group-num" data-type="meta">03</span>
+                <span data-type="label">Business Intelligence</span>
+              </h3>
+              <ul class="code-ledger-list">
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">Tableau</span></span>
+                </li>
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">Power BI</span></span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="code-group" data-type-group="4">
+              <h3 class="code-group-label">
+                <span class="code-group-num" data-type="meta">04</span>
+                <span data-type="label">Artificial Intelligence</span>
+              </h3>
+              <ul class="code-ledger-list">
+                <li class="code-ledger-row">
+                  <span class="code-skill-name"><span data-type="skill">GenAI &amp; Prompting</span></span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 7: CONTACT & CLOSING -->
+    <section class="page-panel page-contact" id="page-contact" aria-label="Contact">
+      <div class="page-inner contact-shell">
+        <div class="contact-hero">
+          <p class="contact-status">
+            <span class="contact-status-dot" aria-hidden="true"></span>
+            <span>Open for freelance &amp; creative roles · Bangalore, India</span>
+          </p>
+
+          <h2 class="contact-title">Let’s build something worth stopping for.</h2>
+          <p class="contact-lead">
+            Brand identity, advertising, UI motion, or AI-assisted creative — pick the fastest way to reach out.
+          </p>
+
+          <div class="contact-direct-bar">
+            <a class="contact-email-cta" href="mailto:nawazshaik00001@gmail.com">
+              <span class="contact-email-text">nawazshaik00001@gmail.com</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M7 17L17 7M17 7H8M17 7V16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <button class="contact-action-pill copy-chip" type="button" data-copy="nawazshaik00001@gmail.com">Copy email</button>
+            <a class="contact-action-pill" href="https://wa.me/919398435661?text=Hi%20Sheik%2C%20I%20saw%20your%20portfolio!" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a class="contact-action-pill" href="tel:+919398435661">+91 9398435661</a>
+            <a class="contact-action-pill" href="https://www.behance.net/shaiknawaz6" target="_blank" rel="noopener noreferrer">Behance</a>
+            <a class="contact-action-pill" href="https://www.linkedin.com/in/sheik-nawaz-ab751018b/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a class="contact-action-pill" href="https://github.com/sheiknawaz011" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+
+          <details class="contact-brief-drawer" id="contact-brief-drawer">
+            <summary class="contact-brief-toggle">
+              <span>Or send a quick project brief</span>
+              <svg class="brief-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+
+            <form class="brief-composer" id="brief-composer">
+              <div class="scope-row" role="group" aria-label="Project focus">
+                <button class="scope-btn is-active" type="button" data-scope="Brand identity">Brand identity</button>
+                <button class="scope-btn" type="button" data-scope="Advertising">Advertising</button>
+                <button class="scope-btn" type="button" data-scope="Social media">Social media</button>
+                <button class="scope-btn" type="button" data-scope="Motion UI & AI">Motion UI &amp; AI</button>
+              </div>
+
+              <div class="composer-fields">
+                <label class="field-wrap">
+                  <span class="field-label">Your name</span>
+                  <input class="field-input" id="contact-name" type="text" placeholder="Your name or studio" autocomplete="name" />
+                </label>
+                <label class="field-wrap">
+                  <span class="field-label">Project note</span>
+                  <textarea class="field-input field-area" id="contact-note" rows="3" placeholder="Campaign scope, timeline, or deliverables"></textarea>
+                </label>
+              </div>
+
+              <div class="composer-actions">
+                <button class="btn-primary" type="submit">
+                  <span>Open in email app</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+          </details>
+        </div>
+
+        <footer class="site-footer">
+          <div class="footer-wordmark">Sheik Nawaz</div>
+          <div class="footer-right">
+            <div class="footer-meta">
+              <span>Graphic, UI &amp; AI Creative Designer</span>
+              <span>Bangalore, India</span>
+            </div>
+            <button class="text-action footer-top-btn" type="button" id="back-to-top-btn">Back to top ↑</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Velocity-driven fast-scroll emotion popup note -->
+  <aside class="scroll-note" id="scroll-note" aria-live="polite" hidden>
+    <div class="scroll-note-frame" id="scroll-note-frame">
+      <img class="scroll-note-img" id="scroll-note-img" src="./assets/reactions/note-01-hey.webp" alt="" width="210" height="210" draggable="false" />
+      <button class="scroll-note-close" id="scroll-note-close" type="button" aria-label="Dismiss note"></button>
+    </div>
+  </aside>
+
+  <script type="module" src="./js/main.js?v=26"></script>
+</body>
+</html>
