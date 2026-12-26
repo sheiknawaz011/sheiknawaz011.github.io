@@ -3543,12 +3543,13 @@ main {
   }
 
   .orbital-runway {
-    height: 210svh;
+    height: auto;
   }
 
   .orbital-sticky {
-    height: clamp(760px, 52svh, 960px);
-    min-height: 760px;
+    position: relative;
+    height: 860px;
+    min-height: 0;
   }
 
   .orbital-pillar {
@@ -3566,12 +3567,19 @@ main {
   }
 
   .certs-runway {
-    height: 210svh;
+    height: auto;
   }
 
   .certs-sticky {
-    height: clamp(680px, 48svh, 880px);
-    min-height: 680px;
+    position: relative;
+    height: auto;
+    min-height: 620px;
+    padding-block: 56px 36px;
+  }
+
+  .certs-cinema-band {
+    height: 420px;
+    min-height: 420px;
   }
 
   .page-code {

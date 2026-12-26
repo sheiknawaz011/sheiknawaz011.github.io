@@ -34,6 +34,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uBlinkMix;  // 0..1
   uniform vec2 uBlurVec;
   uniform vec4 uFadeEdges;  // (leftFadeEnd, rightFadeStart, topFadeStart, bottomFadeEnd)
+  uniform float uKeyBg;     // 0 = off (landscape desktop), 1 = remove neutral studio backdrop
+  uniform vec3 uBgParams;   // (lumaMin, lumaMax, satMax)
 
   vec2 cellUv(float localIdx, vec2 localUv) {
     float cols = uGrid.x;
@@ -86,6 +88,33 @@ const FRAGMENT_SHADER = /* glsl */ `
     float topFade = uFadeEdges.z < 0.999 ? smoothstep(1.0, uFadeEdges.z, vUv.y) : 1.0;
     float bottomFade = uFadeEdges.w > 0.001 ? smoothstep(0.0, uFadeEdges.w, vUv.y) : 1.0;
     float alpha = leftFade * rightFade * topFade * bottomFade * uOpacity;
+
+    if (uKeyBg > 0.5 && alpha > 0.004) {
+      // Textures are decoded SRGBColorSpace -> linear; convert back to sRGB for stable chroma/luma keying
+      vec3 srgb = pow(max(poseColor, vec3(0.0)), vec3(1.0 / 2.2));
+      float maxC = max(srgb.r, max(srgb.g, srgb.b));
+      float minC = min(srgb.r, min(srgb.g, srgb.b));
+      float sat = maxC - minC;
+      float luma = dot(srgb, vec3(0.299, 0.587, 0.114));
+
+      // Detect neutral studio background pixels (smooth ramp eliminates halo, vignette & WebP speckle)
+      float isNeutral = 1.0 - smoothstep(uBgParams.z * 0.55, uBgParams.z, sat);
+      float isBgLuma = smoothstep(uBgParams.x - 0.05, uBgParams.x + 0.04, luma);
+      float bgMask = isNeutral * isBgLuma;
+
+      // Protect clear glasses / face center & shirt torso so white stripes/buttons/lenses stay solid
+      vec2 fUv = (vUv - vec2(0.51, 0.57)) / vec2(0.145, 0.115);
+      float faceProtect = 1.0 - smoothstep(0.75, 1.08, length(fUv));
+      // Shirt body trapezoid (below neck, tapering smoothly inward at shoulders)
+      float torsoTop = smoothstep(0.41, 0.31, vUv.y);
+      float torsoHalfW = mix(0.24, 0.42, clamp((0.39 - vUv.y) / 0.32, 0.0, 1.0));
+      float torsoX = 1.0 - smoothstep(torsoHalfW - 0.05, torsoHalfW + 0.02, abs(vUv.x - 0.51));
+      float torsoProtect = torsoTop * torsoX;
+      float protect = max(faceProtect, torsoProtect);
+
+      float keep = 1.0 - bgMask * (1.0 - protect);
+      alpha *= clamp(keep, 0.0, 1.0);
+    }
 
     gl_FragColor = vec4(poseColor, alpha);
     #include <colorspace_fragment>
@@ -155,6 +184,8 @@ class LookRig {
       uBlinkMix: { value: 0.0 },
       uBlurVec: { value: new THREE.Vector2(0, 0) },
       uFadeEdges: { value: new THREE.Vector4(0.28, 1.0, 0.90, 0.0) },
+      uKeyBg: { value: 0.0 },
+      uBgParams: { value: new THREE.Vector3(config.bgLumaMin ?? 0.74, 0.99, config.bgSatMax ?? 0.068) },
     };
 
     this.material = new THREE.ShaderMaterial({
@@ -275,16 +306,18 @@ class LookRig {
         };
       }
       this.mobileMetrics = { viewW, viewH, vh, targetH };
+      this.uniforms.uKeyBg.value = 1.0;
       if (this.config.side === 'left') {
-        this.uniforms.uFadeEdges.value.set(0.20, 0.76, 0.84, 0.08);
+        this.uniforms.uFadeEdges.value.set(0.14, 0.82, 0.88, 0.08);
       } else {
-        this.uniforms.uFadeEdges.value.set(0.20, 0.80, 0.84, 0.08);
+        this.uniforms.uFadeEdges.value.set(0.14, 0.86, 0.88, 0.08);
       }
       this.mesh.scale.copy(this.baseScale);
       this.updateMobileFromScroll(scrollY);
       return;
     }
 
+    this.uniforms.uKeyBg.value = 0.0;
     this.cachedMobileBox = null;
     this.mobileMetrics = null;
     const targetH = Math.min(viewH * 0.94, (viewW * 0.56) / cellAspect);
@@ -533,6 +566,8 @@ export class PortfolioStage3D {
           eyeV: 0.68,
           initialOpacity: 1.0,
           renderOrder: 1,
+          bgLumaMin: 0.76,
+          bgSatMax: 0.072,
           centerCell: 57,
           blinkCell: 58,
           exitFromEnd: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57],
@@ -570,6 +605,8 @@ export class PortfolioStage3D {
           eyeV: 0.67,
           initialOpacity: 0.0,
           renderOrder: 2,
+          bgLumaMin: 0.58,
+          bgSatMax: 0.058,
           centerCell: 55,
           blinkCell: 58,
           exitFromEnd: [48, 49, 50, 51, 52, 53, 54, 55],
