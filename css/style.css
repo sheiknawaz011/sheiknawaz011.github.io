@@ -3239,20 +3239,25 @@ main {
 
   .folders-grid {
     grid-template-columns: 1fr;
-    gap: 56px;
-    margin-top: 28px;
+    gap: 28px;
+    margin-top: 24px;
     overflow-x: clip;
   }
 
   .folder-bay {
-    padding-top: 112px;
-    padding-bottom: 12px;
+    padding-top: 84px;
+    padding-bottom: 8px;
   }
 
   .studio-folder {
     width: min(88vw, 332px);
     height: 212px;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .folder-front {
+    pointer-events: auto;
+    cursor: pointer;
   }
 
   .folder-front-meta {
@@ -3511,6 +3516,92 @@ main {
   .scroll-note-close {
     width: 32px;
     height: 32px;
+  }
+}
+
+/* Mobile "Desktop site" mode (tall portrait >= 901px wide, e.g. 980x2050 on Android Chrome)
+   Zero effect on any normal landscape desktop or laptop screen. */
+@media (min-width: 901px) and (orientation: portrait) {
+  .page-panel {
+    min-height: auto;
+    padding-block: 112px 64px;
+  }
+
+  .page-home {
+    min-height: 760px;
+    align-items: flex-end;
+    padding-bottom: 56px;
+  }
+
+  .page-about {
+    min-height: 760px;
+    padding-block: 96px 64px;
+  }
+
+  .stage-spacer {
+    min-height: 460px;
+  }
+
+  .orbital-runway {
+    height: 210svh;
+  }
+
+  .orbital-sticky {
+    height: clamp(760px, 52svh, 960px);
+    min-height: 760px;
+  }
+
+  .orbital-pillar {
+    top: 224px;
+    bottom: 22%;
+  }
+
+  .orbital-ring-wrap {
+    top: 200px;
+    width: min(82vw, 760px);
+  }
+
+  .orbital-track {
+    bottom: 40px;
+  }
+
+  .certs-runway {
+    height: 210svh;
+  }
+
+  .certs-sticky {
+    height: clamp(680px, 48svh, 880px);
+    min-height: 680px;
+  }
+
+  .page-code {
+    min-height: 760px;
+    padding-block: 96px 64px;
+  }
+
+  .page-contact {
+    min-height: auto;
+    padding-block: 96px 48px;
+  }
+
+  .contact-shell {
+    gap: 64px;
+  }
+
+  .contact-direct-bar {
+    gap: 8px;
+  }
+
+  .contact-email-cta {
+    height: 46px;
+    padding: 0 18px;
+    font-size: 0.875rem;
+  }
+
+  .contact-action-pill {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 0.82rem;
   }
 }
 

@@ -525,7 +525,7 @@ export class WorksShowcase {
         </div>
       `;
 
-      // Tap toggle on folder pocket/label: tap to open, tap again to close
+      // Tap toggle directly on the folder pocket/label: tap to open, tap again to close
       const toggleFolder = () => {
         const isOpen = container.classList.contains('is-open');
         this._closeAllFolders();
@@ -535,7 +535,7 @@ export class WorksShowcase {
         }
       };
       container.addEventListener('click', toggleFolder);
-      front.querySelector('.folder-front-meta')?.addEventListener('click', (e) => {
+      front.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleFolder();
       });

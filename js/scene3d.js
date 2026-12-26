@@ -254,14 +254,16 @@ class LookRig {
 
   layout(viewW, viewH, isMobile, vw, vh, scrollY = window.scrollY) {
     const cellAspect = this.config.lgSize[0] / this.config.lgSize[1];
+    const isTallPortraitDesktop = !isMobile && vh > vw * 1.15;
 
-    if (isMobile) {
+    if (isMobile || isTallPortraitDesktop) {
       const anchorEl = this.config.anchorEl;
       const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
-      // Fit strictly inside the spacer element's rendered height so hair never overlaps buttons above
+      // Fit strictly inside the spacer element's rendered height so hair never overlaps buttons or next section
       const spacerWorldH =
-        rect && rect.height > 20 ? (rect.height / vh) * viewH * 0.94 : clamp(viewH * 0.42, 1.4, viewH * 0.46);
-      const targetH = Math.min(spacerWorldH, (viewW * 0.92) / cellAspect);
+        rect && rect.height > 20 ? (rect.height / vh) * viewH * (isTallPortraitDesktop ? 0.98 : 0.94) : clamp(viewH * 0.42, 1.4, viewH * 0.46);
+      const maxWidthFrac = isTallPortraitDesktop ? 0.54 : 0.92;
+      const targetH = Math.min(spacerWorldH, (viewW * maxWidthFrac) / cellAspect);
       const targetW = targetH * cellAspect;
       this.baseScale.set(targetW, targetH, 1);
 
@@ -638,7 +640,8 @@ export class PortfolioStage3D {
     this.scrollProgress = clamp(toAboutT, 0, 1);
     this.pastAboutProgress = clamp(pastAboutT, 0, 1);
     if (!this.renderer) return;
-    if (window.innerWidth > 900) {
+    const isTallPortrait = window.innerWidth > 900 && window.innerHeight > window.innerWidth * 1.15;
+    if (window.innerWidth > 900 && !isTallPortrait) {
       const fadeOutP2 = 1.0 - smoothstep(0.0, 0.55, this.pastAboutProgress);
       this.rigs.home.setDesktopOpacity(1.0 - smoothstep(0.06, 0.66, this.scrollProgress));
       this.rigs.about.setDesktopOpacity(smoothstep(0.28, 0.88, this.scrollProgress) * fadeOutP2);
@@ -648,7 +651,8 @@ export class PortfolioStage3D {
   }
 
   updateMobileLayout(scrollY = window.scrollY) {
-    if (!this.renderer || window.innerWidth > 900) return;
+    const isTallPortrait = window.innerWidth > 900 && window.innerHeight > window.innerWidth * 1.15;
+    if (!this.renderer || (window.innerWidth > 900 && !isTallPortrait)) return;
     this.rigs.home.updateMobileFromScroll(scrollY);
     this.rigs.about.updateMobileFromScroll(scrollY);
   }
@@ -671,11 +675,12 @@ export class PortfolioStage3D {
     const viewH = 2 * Math.tan(vFov / 2) * dist;
     const viewW = viewH * aspect;
     const isMobile = w <= 900;
+    const isTallPortrait = !isMobile && h > w * 1.15;
 
     this.rigs.home.layout(viewW, viewH, isMobile, w, h, scrollY);
     this.rigs.about.layout(viewW, viewH, isMobile, w, h, scrollY);
 
-    if (!isMobile) {
+    if (!isMobile && !isTallPortrait) {
       this.setScrollProgress(this.scrollProgress, this.pastAboutProgress || 0, scrollY);
     }
   }
