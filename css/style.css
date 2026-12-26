@@ -2079,6 +2079,7 @@ main {
   max-height: 540px;
   width: 100%;
   overflow: clip;
+  touch-action: pan-y;
   background: transparent;
   border: none;
   outline: none;

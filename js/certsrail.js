@@ -241,14 +241,16 @@ export class CertLinearRail {
       }
     });
 
-    // Horizontal swipe/drag when in compact static mode (e.g. Android Desktop-site portrait)
+    // Horizontal swipe/drag on touch / mobile viewports and compact portrait Desktop-site mode
     this.stage?.addEventListener('pointerdown', (e) => {
-      if (!this.metrics.isStaticBand) return;
+      const allowSwipe = this.metrics.isStaticBand || (window.innerWidth || 1280) <= 900 || e.pointerType === 'touch';
+      if (!allowSwipe) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pointerDown = true;
       this.pointerId = e.pointerId;
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
+      this.dragDx = 0;
       this.dragStartFloat = this.currentFloat;
       this.dragIntent = null;
       this.dragging = false;
@@ -279,7 +281,8 @@ export class CertLinearRail {
       }
       if (this.dragIntent === 'h') {
         if (e.cancelable) e.preventDefault();
-        const pxPerCard = Math.max(120, this.metrics.stepX * 0.72);
+        this.dragDx = dx;
+        const pxPerCard = Math.max(100, this.metrics.stepX * 0.68);
         const maxIdx = this.items.length - 1;
         this.currentFloat = clamp(this.dragStartFloat - dx / pxPerCard, 0, maxIdx);
         this.targetIdx = this.currentFloat;
@@ -289,12 +292,13 @@ export class CertLinearRail {
     const endDrag = (e) => {
       if (!this.pointerDown || (e.pointerId !== undefined && e.pointerId !== this.pointerId)) return;
       const wasH = this.dragIntent === 'h';
-      const dx = e.clientX - this.dragStartX;
+      const dx = this.dragDx || (e.clientX - this.dragStartX);
       const pid = this.pointerId;
       this.pointerDown = false;
       this.pointerId = null;
       this.dragIntent = null;
       this.dragging = false;
+      this.dragDx = 0;
       if (wasH) {
         try {
           this.stage.releasePointerCapture(pid);
@@ -304,7 +308,18 @@ export class CertLinearRail {
         if (Math.abs(dx) > 8) {
           this.suppressClickUntil = performance.now() + 250;
         }
-        this.targetIdx = clamp(Math.round(this.currentFloat), 0, this.items.length - 1);
+        if (e.type === 'pointerup' || (e.type === 'pointercancel' && Math.abs(dx) >= 34)) {
+          const maxIdx = this.items.length - 1;
+          const startIdx = clamp(Math.round(this.dragStartFloat), 0, maxIdx);
+          let nextIdx = clamp(Math.round(this.currentFloat), 0, maxIdx);
+          if (Math.abs(dx) >= 34 && nextIdx === startIdx) {
+            nextIdx = clamp(startIdx + (dx < 0 ? 1 : -1), 0, maxIdx);
+          }
+          this.targetIdx = nextIdx;
+          if (!this.metrics.isStaticBand) {
+            this.scrollToIndex(nextIdx);
+          }
+        }
       }
     };
     this.stage?.addEventListener('pointerup', endDrag);
@@ -358,7 +373,7 @@ export class CertLinearRail {
     const maxIdx = Math.max(1, count - 1);
     let rawProgress;
 
-    if (isStaticBand) {
+    if (isStaticBand || this.dragging) {
       const dt = Number.isFinite(timeMs) && Number.isFinite(this.lastTimeMs)
         ? clamp((timeMs - this.lastTimeMs) / 1000, 0.001, 0.05)
         : 1 / 60;

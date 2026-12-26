@@ -520,8 +520,12 @@ export class OrbitalPosterDial {
       if (Math.abs(dx) > CLICK_SUPPRESS_DX) {
         this.suppressClickUntil = performance.now() + CLICK_SUPPRESS_MS;
       }
-      if (e.type === 'pointerup') {
-        const nearest = clamp(Math.round(this.lastScrollTarget + this.panOffset), 0, this.maxIdx);
+      if (e.type === 'pointerup' || (e.type === 'pointercancel' && Math.abs(dx) >= 34)) {
+        const startIdx = clamp(Math.round(this.lastScrollTarget + this.dragStartPanOffset), 0, this.maxIdx);
+        let nearest = clamp(Math.round(this.lastScrollTarget + this.panOffset), 0, this.maxIdx);
+        if (Math.abs(dx) >= 34 && nearest === startIdx) {
+          nearest = clamp(startIdx + (dx < 0 ? 1 : -1), 0, this.maxIdx);
+        }
         this.goTo(nearest);
       }
     }
