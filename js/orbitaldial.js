@@ -360,6 +360,15 @@ export class OrbitalPosterDial {
       angleStepDeg = 16.5;
     }
 
+    // Keep the lush stacked overlap proportional to the rendered card width
+    // so shorter laptops (1536x720, 1366x640, 1280x600) stay stacked just like 1280x800
+    const cardW = this.cards[0]?.offsetWidth || 0;
+    if (cardW > 40 && viewW > 900) {
+      const targetStepPx = cardW * 0.68;
+      const maxStackedRadius = targetStepPx / Math.sin(angleStepDeg * DEG_TO_RAD);
+      radius = Math.min(radius, Math.max(320, maxStackedRadius));
+    }
+
     const dragPxPerCard = clamp(Math.sin(angleStepDeg * DEG_TO_RAD) * radius * 0.85, 130, 240);
 
     this.metrics.runwayTop = runwayTop;
