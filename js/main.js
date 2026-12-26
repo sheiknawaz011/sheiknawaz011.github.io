@@ -1000,3 +1000,40 @@ function rafLoop(timeMs) {
 }
 
 requestAnimationFrame(rafLoop);
+
+// Subtle mobile-only desktop suggestion toast (once per session, auto-dismisses)
+(function initDesktopHint() {
+  const hint = document.getElementById('desktop-hint');
+  if (!hint || (window.innerWidth || 1280) > 900) return;
+  try {
+    if (window.sessionStorage.getItem('sn_desktop_hint_seen') === '1') return;
+    window.sessionStorage.setItem('sn_desktop_hint_seen', '1');
+  } catch {
+    // Ignore private-mode storage restrictions
+  }
+
+  let hideTimer = null;
+  const dismiss = () => {
+    if (hideTimer !== null) {
+      window.clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    hint.classList.remove('is-visible');
+    window.setTimeout(() => {
+      hint.hidden = true;
+    }, 320);
+  };
+
+  hint.addEventListener('click', dismiss);
+
+  window.setTimeout(() => {
+    if ((window.innerWidth || 1280) > 900) return;
+    hint.hidden = false;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        hint.classList.add('is-visible');
+      });
+    });
+    hideTimer = window.setTimeout(dismiss, 4500);
+  }, 1200);
+})();

@@ -3748,7 +3748,65 @@ main {
   }
 }
 
+/* Subtle mobile-only toast suggesting desktop view (hidden on all desktop & 980px Desktop-site screens) */
+.desktop-hint {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .desktop-hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(22, 22, 21, 0.14);
+    background: rgba(246, 245, 240, 0.94);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 10px 26px -10px rgba(22, 22, 21, 0.24);
+    cursor: pointer;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+    transition: opacity 280ms var(--ease), transform 280ms var(--ease);
+  }
+
+  .desktop-hint[hidden] {
+    display: none;
+  }
+
+  .desktop-hint svg {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .desktop-hint.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .desktop-hint {
+    transition: opacity 160ms ease;
+    transform: translateX(-50%);
+  }
+
+  .desktop-hint.is-visible {
+    transform: translateX(-50%);
+  }
+
   .scroll-note {
     transform: none;
     transition: opacity 180ms ease;
