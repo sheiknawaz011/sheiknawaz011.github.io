@@ -532,6 +532,9 @@ export class WorksShowcase {
         if (!isOpen) {
           container.classList.add('is-open');
           container.setAttribute('aria-expanded', 'true');
+        } else if (document.activeElement instanceof HTMLElement && container.contains(document.activeElement)) {
+          // Drop focus so :focus-within cannot hold a closed folder open on touch devices
+          document.activeElement.blur();
         }
       };
       container.addEventListener('click', toggleFolder);

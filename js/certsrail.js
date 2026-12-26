@@ -141,6 +141,17 @@ export class CertLinearRail {
     this.cards = [];
     this.lastActiveIdx = -1;
     this.lastProgress = -1;
+    this.currentFloat = 0;
+    this.targetIdx = 0;
+    this.lastTimeMs = NaN;
+    this.pointerDown = false;
+    this.pointerId = null;
+    this.dragStartX = 0;
+    this.dragStartY = 0;
+    this.dragStartFloat = 0;
+    this.dragIntent = null;
+    this.dragging = false;
+    this.suppressClickUntil = 0;
 
     this.metrics = {
       runwayTop: 0,
@@ -149,6 +160,7 @@ export class CertLinearRail {
       cardW: 520,
       stepX: 332,
       ready: false,
+      isStaticBand: false,
     };
 
     if (!this.runway || !this.track) return;
@@ -177,7 +189,12 @@ export class CertLinearRail {
       if (cert.bg) btn.style.background = cert.bg;
 
       btn.appendChild(img);
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (performance.now() < this.suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         if (idx === this.lastActiveIdx) {
           this.onInspect(cert);
         } else {
@@ -223,6 +240,76 @@ export class CertLinearRail {
         this.scrollToIndex(Math.max(0, this.lastActiveIdx - 1));
       }
     });
+
+    // Horizontal swipe/drag when in compact static mode (e.g. Android Desktop-site portrait)
+    this.stage?.addEventListener('pointerdown', (e) => {
+      if (!this.metrics.isStaticBand) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      this.pointerDown = true;
+      this.pointerId = e.pointerId;
+      this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
+      this.dragStartFloat = this.currentFloat;
+      this.dragIntent = null;
+      this.dragging = false;
+    });
+
+    this.stage?.addEventListener('pointermove', (e) => {
+      if (!this.pointerDown || e.pointerId !== this.pointerId) return;
+      const dx = e.clientX - this.dragStartX;
+      const dy = e.clientY - this.dragStartY;
+      if (this.dragIntent === null) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+          this.pointerDown = false;
+          this.pointerId = null;
+          this.dragIntent = 'v';
+          return;
+        }
+        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          this.dragIntent = 'h';
+          this.dragging = true;
+          try {
+            this.stage.setPointerCapture(e.pointerId);
+          } catch (_) {
+            // Ignore capture errors
+          }
+        } else {
+          return;
+        }
+      }
+      if (this.dragIntent === 'h') {
+        if (e.cancelable) e.preventDefault();
+        const pxPerCard = Math.max(120, this.metrics.stepX * 0.72);
+        const maxIdx = this.items.length - 1;
+        this.currentFloat = clamp(this.dragStartFloat - dx / pxPerCard, 0, maxIdx);
+        this.targetIdx = this.currentFloat;
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!this.pointerDown || (e.pointerId !== undefined && e.pointerId !== this.pointerId)) return;
+      const wasH = this.dragIntent === 'h';
+      const dx = e.clientX - this.dragStartX;
+      const pid = this.pointerId;
+      this.pointerDown = false;
+      this.pointerId = null;
+      this.dragIntent = null;
+      this.dragging = false;
+      if (wasH) {
+        try {
+          this.stage.releasePointerCapture(pid);
+        } catch (_) {
+          // Ignore
+        }
+        if (Math.abs(dx) > 8) {
+          this.suppressClickUntil = performance.now() + 250;
+        }
+        this.targetIdx = clamp(Math.round(this.currentFloat), 0, this.items.length - 1);
+      }
+    };
+    this.stage?.addEventListener('pointerup', endDrag);
+    this.stage?.addEventListener('pointercancel', endDrag);
+    this.stage?.addEventListener('lostpointercapture', endDrag);
   }
 
   measureMetrics() {
@@ -231,6 +318,7 @@ export class CertLinearRail {
     const vw = window.innerWidth || 1280;
     const runwayTop = this.runway.offsetTop;
     const runwayHeight = this.runway.offsetHeight || vh * 3;
+    const isStaticBand = runwayHeight <= vh + 40;
     const scrollSpan = Math.max(1, runwayHeight - vh);
 
     const sampleCard = this.cards[0]?.el;
@@ -246,29 +334,55 @@ export class CertLinearRail {
       cardW,
       stepX: cardW * stepFactor,
       ready: true,
+      isStaticBand,
     };
     this.lastProgress = -1;
   }
 
   scrollToIndex(idx) {
     const clampedIdx = clamp(idx, 0, this.items.length - 1);
+    if (this.metrics.isStaticBand) {
+      this.targetIdx = clampedIdx;
+      return;
+    }
     const frac = this.items.length > 1 ? clampedIdx / (this.items.length - 1) : 0;
     const targetY = this.metrics.runwayTop + frac * this.metrics.scrollSpan;
     this.onRequestScroll(targetY);
   }
 
-  renderFrame(scrollY, force = false) {
+  renderFrame(scrollY, force = false, timeMs = NaN) {
     if (!this.metrics.ready || this.cards.length === 0) return;
 
-    const { runwayTop, scrollSpan, stepX } = this.metrics;
-    const rawProgress = clamp((scrollY - runwayTop) / scrollSpan, 0, 1);
+    const { runwayTop, scrollSpan, stepX, isStaticBand } = this.metrics;
+    const count = this.items.length;
+    const maxIdx = Math.max(1, count - 1);
+    let rawProgress;
+
+    if (isStaticBand) {
+      const dt = Number.isFinite(timeMs) && Number.isFinite(this.lastTimeMs)
+        ? clamp((timeMs - this.lastTimeMs) / 1000, 0.001, 0.05)
+        : 1 / 60;
+      if (Number.isFinite(timeMs)) this.lastTimeMs = timeMs;
+      if (!this.dragging) {
+        const diff = this.targetIdx - this.currentFloat;
+        if (Math.abs(diff) < 0.001) {
+          this.currentFloat = this.targetIdx;
+        } else {
+          this.currentFloat += diff * (1 - Math.exp(-dt * 12));
+        }
+      }
+      rawProgress = clamp(this.currentFloat / maxIdx, 0, 1);
+    } else {
+      rawProgress = clamp((scrollY - runwayTop) / scrollSpan, 0, 1);
+      this.currentFloat = rawProgress * maxIdx;
+      this.targetIdx = Math.round(this.currentFloat);
+    }
 
     if (!force && Math.abs(rawProgress - this.lastProgress) < 0.00025) {
       return;
     }
     this.lastProgress = rawProgress;
 
-    const count = this.items.length;
     const activeFloat = rawProgress * (count - 1);
     const activeIdx = Math.round(activeFloat);
 

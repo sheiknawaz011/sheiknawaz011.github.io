@@ -1,9 +1,9 @@
 import Lenis from 'lenis';
 import { PortfolioStage3D } from './scene3d.js?v=10';
 import { HatStage3D } from './hatstage3d.js?v=2';
-import { WorksShowcase } from './works.js?v=13';
-import { OrbitalPosterDial } from './orbitaldial.js?v=3';
-import { CertLinearRail } from './certsrail.js?v=9';
+import { WorksShowcase } from './works.js?v=14';
+import { OrbitalPosterDial } from './orbitaldial.js?v=4';
+import { CertLinearRail } from './certsrail.js?v=10';
 import { CodeDossierTyper } from './codeterminal.js?v=5';
 import { FastScrollNotes } from './scrollnotes.js?v=5';
 
@@ -209,8 +209,9 @@ function updateScrollState(scrollY = lenis.scroll) {
 
   stage.setScrollProgress(scrollT, pastAboutT, y);
 
-  const homeActive = !isDesktop || scrollT < 0.5;
-  const aboutActive = !isDesktop || (scrollT >= 0.5 && pastAboutT < 0.45);
+  const isTallPortrait = isDesktop && window.innerHeight > (window.innerWidth || 1) * 1.15;
+  const homeActive = !isDesktop || isTallPortrait || scrollT < 0.5;
+  const aboutActive = !isDesktop || isTallPortrait || (scrollT >= 0.5 && pastAboutT < 0.45);
   const hitKey = `${homeActive ? 1 : 0}${aboutActive ? 1 : 0}`;
   if (hitKey !== prevHitKey) {
     prevHitKey = hitKey;
@@ -390,6 +391,8 @@ for (const el of interactiveLookTargets) {
 // Gentle Mobile Gyroscope
 function handleDeviceOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
+  // On mobile Desktop-site portrait view, only move the character inside its allotted touch area
+  if (layoutCache.isDesktop && window.innerHeight > (window.innerWidth || 1) * 1.15) return;
   if (touchDragging || hoveredButton || activeZones.home || activeZones.about || pastAboutT > 0.4) return;
 
   if (!gyroBaseline) {
@@ -981,7 +984,7 @@ function rafLoop(timeMs) {
   updateBlackHoleMotion();
   updateTimelineReveal(scrollY);
   orbitalDial?.renderFrame(timeMs, scrollY);
-  certRail?.renderFrame(scrollY);
+  certRail?.renderFrame(scrollY, false, timeMs);
   hatStage?.renderFrame(timeMs, scrollY);
   stage.renderFrame();
   const isLightboxOpen = Boolean(workLightbox && !workLightbox.hidden);

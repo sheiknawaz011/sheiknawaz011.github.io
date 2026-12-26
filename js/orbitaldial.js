@@ -171,6 +171,7 @@ export class OrbitalPosterDial {
       marqueeSolidStride: 0,
       marqueeOutlineStride: 0,
       reducedMotion: false,
+      isStaticBand: false,
     };
 
     this.cards = [];
@@ -371,6 +372,7 @@ export class OrbitalPosterDial {
     this.metrics.marqueeSolidStride = measureMarqueeStride(this.marqueeSolid);
     this.metrics.marqueeOutlineStride = measureMarqueeStride(this.marqueeOutline);
     this.metrics.reducedMotion = Boolean(this.motionQuery && this.motionQuery.matches);
+    this.metrics.isStaticBand = runwayHeight <= viewH + 40;
 
     this.hasRendered = false;
   }
@@ -394,7 +396,7 @@ export class OrbitalPosterDial {
     this.commandedIdx = clamped;
     this.commandedUntil = performance.now() + 900;
 
-    if (this.onRequestScroll && scrollable > 1) {
+    if (this.onRequestScroll && !this.metrics.isStaticBand && scrollable > 1) {
       this.panOffset = 0;
       this.onRequestScroll(this._scrollYForIndex(clamped));
     } else {
@@ -687,15 +689,17 @@ export class OrbitalPosterDial {
       : 1 / 60;
     this.lastTimeMs = t;
 
-    const { runwayTop, runwayHeight, viewH, reducedMotion } = this.metrics;
+    const { runwayTop, runwayHeight, viewH, reducedMotion, isStaticBand } = this.metrics;
     const scrollable = Math.max(1, runwayHeight - viewH);
-    const scrollP = clamp((Math.round(y) - runwayTop) / scrollable, 0, 1);
-    const scrollTarget = scrollP * this.maxIdx;
+    const scrollP = isStaticBand
+      ? (this.maxIdx > 0 ? clamp(this.currentIdx / this.maxIdx, 0, 1) : 0)
+      : clamp((Math.round(y) - runwayTop) / scrollable, 0, 1);
+    const scrollTarget = isStaticBand ? 0 : scrollP * this.maxIdx;
     const prevScrollTarget = this.lastScrollTarget;
     this.lastScrollTarget = scrollTarget;
 
-    if (!this.dragging && this.panOffset !== 0 && !this.onRequestScroll) {
-      // Keep manual panOffset when standalone (no scroll callback wired).
+    if (!this.dragging && this.panOffset !== 0 && (isStaticBand || !this.onRequestScroll)) {
+      // Keep manual panOffset when standalone or in compact portrait desktop-site mode.
     } else if (!this.dragging && this.panOffset !== 0 && Math.abs(scrollTarget - prevScrollTarget) > 0.002) {
       // Scroll takes precedence smoothly if user scrolls while a panOffset lingers.
       const decay = Math.exp(-dt * 10);
