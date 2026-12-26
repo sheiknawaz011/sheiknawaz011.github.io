@@ -80,11 +80,11 @@ body::after {
   opacity: calc(var(--p2-vis) * (1 - var(--p3-vis)));
 }
 
-main::before {
+html::before {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background: radial-gradient(ellipse 80% 70% at 50% 24%, var(--bg-p3-light) 0%, var(--bg-p3) 60%, #cbccc6 100%);
   opacity: var(--p3-vis);
@@ -3036,12 +3036,18 @@ main {
 
   .page-panel {
     align-items: flex-start;
-    padding-block: 72px 24px;
+    padding-block: 72px 16px;
   }
 
   .page-home {
     min-height: 100svh;
     padding-bottom: 0;
+  }
+
+  .page-about {
+    min-height: auto;
+    padding-top: 72px;
+    padding-bottom: 8px;
   }
 
   .home-grid,
@@ -3051,7 +3057,9 @@ main {
   }
 
   .stage-spacer {
-    min-height: 360px;
+    height: clamp(290px, 44svh, 380px);
+    min-height: 0;
+    margin-top: 8px;
   }
 
   .about-grid {
@@ -3065,7 +3073,14 @@ main {
 
   .about-spacer {
     order: 2;
-    min-height: 38svh;
+    height: clamp(290px, 42svh, 360px);
+    min-height: 0;
+    margin-top: 12px;
+  }
+
+  .journey-fg {
+    padding-top: 32px;
+    padding-bottom: 56px;
   }
 
   .home-copy {
@@ -3175,10 +3190,20 @@ main {
   .tool-orb {
     position: static;
     order: 1;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     transform: rotate(var(--orb-base-r));
     filter: none;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms var(--ease);
+  }
+
+  .tool-orb.is-popped {
+    transform: translate3d(0, -10px, 0) rotate(calc(var(--orb-base-r) + 10deg)) scale(1.26);
+    filter: drop-shadow(0 12px 18px rgba(22, 22, 21, 0.28));
+    z-index: 6;
   }
 
   .orb-ai,
@@ -3214,22 +3239,38 @@ main {
 
   .folders-grid {
     grid-template-columns: 1fr;
-    gap: 48px;
-    margin-top: 32px;
+    gap: 56px;
+    margin-top: 28px;
+    overflow-x: clip;
   }
 
   .folder-bay {
-    padding-top: 76px;
+    padding-top: 112px;
+    padding-bottom: 12px;
   }
 
   .studio-folder {
-    width: min(82vw, 310px);
-    height: 210px;
+    width: min(88vw, 332px);
+    height: 212px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .folder-front-meta {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .folder-chevron {
+    transition: transform 220ms var(--ease);
+  }
+
+  .studio-folder.is-open .folder-chevron {
+    transform: rotate(90deg);
   }
 
   .folder-sheet {
-    width: 132px;
-    height: 136px;
+    width: 118px;
+    height: 148px;
   }
 
   .studio-folder:hover .folder-sheet,
@@ -3237,11 +3278,12 @@ main {
   .studio-folder.is-open .folder-sheet {
     transform: translate3d(
         calc(-50% + var(--fan-mob-x, var(--fan-x, 0px))),
-        var(--fan-mob-y, var(--fan-y, -80px)),
+        var(--fan-mob-y, var(--fan-y, -112px)),
         0
       )
-      rotate(var(--fan-r, 0deg))
-      scale(0.95);
+      rotate(var(--fan-mob-r, var(--fan-r, 0deg)))
+      scale(1);
+    box-shadow: 0 18px 34px -8px rgba(22, 22, 21, 0.24);
   }
 
   .studio-folder:hover .folder-sheet:hover,
@@ -3249,11 +3291,11 @@ main {
   .studio-folder.is-open .folder-sheet:hover {
     transform: translate3d(
         calc(-50% + var(--fan-mob-x, var(--fan-x, 0px))),
-        calc(var(--fan-mob-y, var(--fan-y, -80px)) - 14px),
+        calc(var(--fan-mob-y, var(--fan-y, -112px)) - 14px),
         0
       )
-      rotate(var(--fan-r, 0deg))
-      scale(1);
+      rotate(var(--fan-mob-r, var(--fan-r, 0deg)))
+      scale(1.04);
   }
 
   .footer-meta {

@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
-import { PortfolioStage3D } from './scene3d.js?v=5';
+import { PortfolioStage3D } from './scene3d.js?v=6';
 import { HatStage3D } from './hatstage3d.js?v=2';
-import { WorksShowcase } from './works.js?v=10';
+import { WorksShowcase } from './works.js?v=12';
 import { OrbitalPosterDial } from './orbitaldial.js?v=3';
 import { CertLinearRail } from './certsrail.js?v=9';
 import { CodeDossierTyper } from './codeterminal.js?v=5';
@@ -184,12 +184,24 @@ function updateScrollState(scrollY = lenis.scroll) {
   scrollT = clamp(y / Math.max(1, aboutTop), 0, 1);
   pastAboutT = clamp((y - aboutTop) / Math.max(1, journeyTop - aboutTop), 0, 1);
 
-  const p2Str = scrollT.toFixed(4);
+  // On mobile, switch background tones cleanly at section seams (zero white halo on Page 1, zero wash on Page 2)
+  let p2Vis = scrollT;
+  let p3Vis = pastAboutT;
+  if (!isDesktop) {
+    const sm = (a, b, v) => {
+      const t = clamp((v - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    p2Vis = sm(0.56, 0.88, scrollT);
+    p3Vis = sm(0.68, 0.98, pastAboutT);
+  }
+
+  const p2Str = p2Vis.toFixed(4);
   if (p2Str !== prevP2Str) {
     prevP2Str = p2Str;
     document.documentElement.style.setProperty('--p2-vis', p2Str);
   }
-  const p3Str = pastAboutT.toFixed(4);
+  const p3Str = p3Vis.toFixed(4);
   if (p3Str !== prevP3Str) {
     prevP3Str = p3Str;
     document.documentElement.style.setProperty('--p3-vis', p3Str);
@@ -325,6 +337,23 @@ function bindPortraitZone(hitZone, rigName) {
 
 bindPortraitZone(homeHitZone, 'home');
 bindPortraitZone(aboutHitZone, 'about');
+
+// Mobile touch-pop bounce for the 7 real 3D tool logos (pure spring pop + tilt, no name pill)
+for (const orb of document.querySelectorAll('.tool-orb')) {
+  let popTimer = null;
+  const triggerPop = () => {
+    if (popTimer !== null) window.clearTimeout(popTimer);
+    orb.classList.add('is-popped');
+    popTimer = window.setTimeout(() => {
+      popTimer = null;
+      orb.classList.remove('is-popped');
+    }, 420);
+  };
+  orb.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    triggerPop();
+  }, { passive: true });
+}
 
 for (const el of interactiveLookTargets) {
   el.addEventListener('pointerenter', (e) => {

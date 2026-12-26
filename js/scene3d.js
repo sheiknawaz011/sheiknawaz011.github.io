@@ -258,19 +258,26 @@ class LookRig {
     if (isMobile) {
       const anchorEl = this.config.anchorEl;
       const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
-      const targetH = clamp(viewH * 0.46, 1.4, viewH * 0.49);
+      // Fit strictly inside the spacer element's rendered height so hair never overlaps buttons above
+      const spacerWorldH =
+        rect && rect.height > 20 ? (rect.height / vh) * viewH * 0.94 : clamp(viewH * 0.42, 1.4, viewH * 0.46);
+      const targetH = Math.min(spacerWorldH, (viewW * 0.92) / cellAspect);
       const targetW = targetH * cellAspect;
       this.baseScale.set(targetW, targetH, 1);
 
       if (rect && rect.height > 20) {
         this.cachedMobileBox = {
           centerXNorm: (rect.left + rect.width * 0.5) / vw,
-          docTop: rect.top + scrollY,
-          docBottom: rect.bottom + scrollY,
+          docTop: rect.top + Math.round(scrollY),
+          docBottom: rect.bottom + Math.round(scrollY),
         };
       }
       this.mobileMetrics = { viewW, viewH, vh, targetH };
-      this.uniforms.uFadeEdges.value.set(0.18, 0.72, 0.90, 0.06);
+      if (this.config.side === 'left') {
+        this.uniforms.uFadeEdges.value.set(0.20, 0.76, 0.84, 0.08);
+      } else {
+        this.uniforms.uFadeEdges.value.set(0.20, 0.80, 0.84, 0.08);
+      }
       this.mesh.scale.copy(this.baseScale);
       this.updateMobileFromScroll(scrollY);
       return;
@@ -307,13 +314,14 @@ class LookRig {
 
   updateMobileFromScroll(scrollY) {
     if (!this.cachedMobileBox || !this.mobileMetrics) return;
+    const y = Math.round(scrollY);
     const { centerXNorm, docTop, docBottom } = this.cachedMobileBox;
     const { viewW, viewH, vh, targetH } = this.mobileMetrics;
-    const top = docTop - scrollY;
-    const bottom = docBottom - scrollY;
+    const top = docTop - y;
+    const bottom = docBottom - y;
     const bottomNorm = bottom / vh;
     const worldX = (centerXNorm - 0.5) * viewW;
-    const worldY = (0.5 - bottomNorm) * viewH + targetH * 0.5 - 0.02;
+    const worldY = (0.5 - bottomNorm) * viewH + targetH * 0.5;
 
     this.basePos.set(worldX, worldY, 0);
     this.mesh.position.copy(this.basePos);
@@ -321,13 +329,13 @@ class LookRig {
       x: centerXNorm,
       y: bottomNorm - (targetH * 0.68) / viewH,
     };
-    if (bottom <= -20 || top >= vh + 20) {
+    if (bottom <= 0 || top >= vh) {
       this.opacity = 0.0;
       return;
     }
-    // Fade smoothly as portrait exits behind the top header (prevents shirt slicing into next section)
-    const fadeTop = clamp((bottom - 56) / (vh * 0.34), 0, 1);
-    const fadeBot = clamp((vh + 20 - top) / (vh * 0.22), 0, 1);
+    // Keep crisp original opacity while on screen; feather only as it exits past the fixed 56px header
+    const fadeTop = clamp((bottom - 56) / 96, 0, 1);
+    const fadeBot = clamp((vh - top) / 80, 0, 1);
     this.opacity = Math.min(fadeTop, fadeBot);
   }
 

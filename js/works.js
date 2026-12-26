@@ -294,10 +294,12 @@ function computeFanVars(idx, total) {
   const fanY = -98 + Math.pow(Math.abs(norm), 1.45) * (total === 3 ? 18 : 26);
   const fanR = offset * (total === 3 ? 10 : 8);
 
-  const mobX = offset * (total >= 5 ? 32 : total === 3 ? 76 : 34);
-  const mobY = -82 + Math.pow(Math.abs(norm), 1.45) * (total === 3 ? 14 : 18);
+  // Wider, taller mobile fan spread so every card is clearly visible and easy to tap
+  const mobX = offset * (total >= 5 ? 42 : total === 4 ? 52 : 82);
+  const mobY = -114 + Math.pow(Math.abs(norm), 1.35) * (total === 3 ? 16 : 22);
+  const mobR = offset * (total >= 5 ? 9.5 : total === 4 ? 10 : 11);
 
-  return { restX, restY, restR, fanX, fanY, fanR, mobX, mobY };
+  return { restX, restY, restR, fanX, fanY, fanR, mobX, mobY, mobR };
 }
 
 export class WorksShowcase {
@@ -433,6 +435,7 @@ export class WorksShowcase {
         btn.style.setProperty('--fan-r', `${vars.fanR}deg`);
         btn.style.setProperty('--fan-mob-x', `${vars.mobX}px`);
         btn.style.setProperty('--fan-mob-y', `${vars.mobY}px`);
+        btn.style.setProperty('--fan-mob-r', `${vars.mobR}deg`);
         // Center sheet peaks slightly highest in z-stack
         btn.style.zIndex = String(10 - Math.abs(Math.round(idx - (total - 1) * 0.5)));
 
@@ -462,10 +465,11 @@ export class WorksShowcase {
         btn.appendChild(mediaWrap);
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          // On touch screens, first tap opens the folder if closed; second tap or desktop opens lightbox
+          // On touch screens, first tap opens the folder if closed; second tap opens lightbox
           if (window.matchMedia('(hover: none)').matches && !container.classList.contains('is-open')) {
             this._closeAllFolders(container);
             container.classList.add('is-open');
+            container.setAttribute('aria-expanded', 'true');
             return;
           }
           this.activeFolder = folder;
@@ -521,7 +525,7 @@ export class WorksShowcase {
         </div>
       `;
 
-      // Tap toggle fallback on touch devices or direct click on folder pocket
+      // Tap toggle on folder pocket/label: tap to open, tap again to close
       const toggleFolder = () => {
         const isOpen = container.classList.contains('is-open');
         this._closeAllFolders();
@@ -531,6 +535,10 @@ export class WorksShowcase {
         }
       };
       container.addEventListener('click', toggleFolder);
+      front.querySelector('.folder-front-meta')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFolder();
+      });
       container.addEventListener('keydown', (e) => {
         if (e.target !== container) return;
         if (e.key === 'Enter' || e.key === ' ') {
