@@ -321,8 +321,14 @@ class LookRig {
       x: centerXNorm,
       y: bottomNorm - (targetH * 0.68) / viewH,
     };
-    const visible = bottom > -20 && top < vh + 20;
-    this.opacity = visible ? 1.0 : 0.0;
+    if (bottom <= -20 || top >= vh + 20) {
+      this.opacity = 0.0;
+      return;
+    }
+    // Fade smoothly as portrait exits behind the top header (prevents shirt slicing into next section)
+    const fadeTop = clamp((bottom - 56) / (vh * 0.34), 0, 1);
+    const fadeBot = clamp((vh + 20 - top) / (vh * 0.22), 0, 1);
+    this.opacity = Math.min(fadeTop, fadeBot);
   }
 
   setDesktopOpacity(op) {
@@ -582,8 +588,19 @@ export class PortfolioStage3D {
       ),
     };
 
+    this._lastW = window.innerWidth || 0;
+    this._lastH = window.innerHeight || 0;
+    this._cleared = false;
     this.autoRaf = options.autoRaf !== false;
-    this._onResize = () => this.resize(window.scrollY);
+    this._onResize = () => {
+      const nw = window.innerWidth || 0;
+      const nh = window.innerHeight || 0;
+      // Ignore mobile browser URL-bar height slides (< 120px vertical only)
+      if (nw <= 900 && nw === this._lastW && Math.abs(nh - this._lastH) < 120) return;
+      this._lastW = nw;
+      this._lastH = nh;
+      this.resize(window.scrollY);
+    };
     window.addEventListener('resize', this._onResize);
     this.resize();
     if (this.autoRaf) {
@@ -599,7 +616,8 @@ export class PortfolioStage3D {
         antialias: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const dprCap = (window.innerWidth || 1280) <= 900 ? 1.5 : 2;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       this.renderer.toneMapping = THREE.NoToneMapping;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       return true;
@@ -660,6 +678,15 @@ export class PortfolioStage3D {
   }
 
   _animate() {
+    const anyVisible = this.rigs.home.opacity > 0.004 || this.rigs.about.opacity > 0.004;
+    if (!anyVisible) {
+      if (!this._cleared) {
+        this.renderer.clear();
+        this._cleared = true;
+      }
+      return;
+    }
+    this._cleared = false;
     this.timer.update();
     const dt = Math.min(this.timer.getDelta(), 0.05);
     const elapsed = this.timer.getElapsed();

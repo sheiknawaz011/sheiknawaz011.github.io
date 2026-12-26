@@ -182,15 +182,17 @@ export class FastScrollNotes {
 
     if (this.isOpen) {
       const age = nowMs - this.shownAt;
-      const canEscalate = absVel >= BLAZING_VEL && age >= BLAZING_BEAT_MS;
+      const isCompact = (window.innerWidth || 1280) <= 560;
+      const holdMs = isCompact ? 2600 : WAIT_MS;
+      const canEscalate = !isCompact && absVel >= BLAZING_VEL && age >= BLAZING_BEAT_MS;
       if (canEscalate) {
         this._showNext(nowMs);
         return;
       }
 
-      if (age >= WAIT_MS) {
-        // After 5 seconds visible: if still scrolling fast, cycle to next; otherwise tuck away
-        if (absVel >= FAST_TRIGGER_VEL) {
+      if (age >= holdMs) {
+        // After visible window: if still scrolling fast, cycle to next; otherwise tuck away
+        if (!isCompact && absVel >= FAST_TRIGGER_VEL) {
           this._showNext(nowMs);
         } else {
           this._hide(nowMs, true);
@@ -199,8 +201,9 @@ export class FastScrollNotes {
       return;
     }
 
-    // Closed state: trigger next card when scrolling fast and past cooldown
-    if (absVel >= FAST_TRIGGER_VEL && nowMs >= this.cooldownUntil) {
+    // Closed state: on compact phones require a stronger fling so reading isn't interrupted
+    const triggerVel = (window.innerWidth || 1280) <= 560 ? 95 : FAST_TRIGGER_VEL;
+    if (absVel >= triggerVel && nowMs >= this.cooldownUntil) {
       this._showNext(nowMs);
     }
   }

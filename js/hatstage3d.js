@@ -144,7 +144,8 @@ export class HatStage3D {
         antialias: true,
         powerPreference: 'high-performance',
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const dprCap = (window.innerWidth || 1280) <= 900 ? 1.5 : 2;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       this.renderer.toneMapping = THREE.NoToneMapping;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       return true;
@@ -266,7 +267,14 @@ export class HatStage3D {
   }
 
   _bindEvents() {
+    this._lastW = window.innerWidth || 0;
+    this._lastH = window.innerHeight || 0;
     this._onResize = () => {
+      const nw = window.innerWidth || 0;
+      const nh = window.innerHeight || 0;
+      if (nw <= 900 && nw === this._lastW && Math.abs(nh - this._lastH) < 120) return;
+      this._lastW = nw;
+      this._lastH = nh;
       this.measureMetrics(window.scrollY);
       this.resize();
     };

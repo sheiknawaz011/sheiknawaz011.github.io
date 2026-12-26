@@ -2211,7 +2211,7 @@ main {
 
 @media (max-width: 900px) {
   .certs-runway {
-    height: 300svh;
+    height: 200svh;
   }
 
   .certs-sticky {
@@ -2244,7 +2244,16 @@ main {
 
   .certs-controls {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .certs-controls .orbital-nav-btn,
+  .certs-controls .orbital-inspect-btn {
+    white-space: nowrap;
+    padding: 0 10px;
+    font-size: 0.78rem;
   }
 }
 
@@ -2675,6 +2684,7 @@ main {
   position: relative;
   width: 9px;
   height: 9px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: #e03131;
   box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.22);
@@ -2998,6 +3008,16 @@ main {
 }
 
 @media (max-width: 900px) {
+  .glass-header {
+    background: rgba(218, 219, 212, 0.98);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .glass-header.is-dark-surface {
+    background: rgba(8, 8, 8, 0.96);
+  }
+
   .liquid-dock {
     display: none;
   }
@@ -3016,17 +3036,26 @@ main {
 
   .page-panel {
     align-items: flex-start;
-    padding-block: 84px 16px;
+    padding-block: 72px 24px;
+  }
+
+  .page-home {
+    min-height: 100svh;
+    padding-bottom: 0;
   }
 
   .home-grid,
   .about-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
+  }
+
+  .stage-spacer {
+    min-height: 360px;
   }
 
   .about-grid {
-    gap: 28px;
+    gap: 20px;
   }
 
   .about-copy {
@@ -3036,7 +3065,7 @@ main {
 
   .about-spacer {
     order: 2;
-    min-height: 48vh;
+    min-height: 38svh;
   }
 
   .home-copy {
@@ -3108,7 +3137,7 @@ main {
   }
 
   .orbital-runway {
-    height: 290svh;
+    height: 185svh;
   }
 
   .orbital-sticky {
@@ -3146,10 +3175,10 @@ main {
   .tool-orb {
     position: static;
     order: 1;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     transform: rotate(var(--orb-base-r));
-    filter: drop-shadow(0 8px 12px rgba(22, 22, 21, 0.22));
+    filter: none;
   }
 
   .orb-ai,
@@ -3240,6 +3269,7 @@ main {
     transform: translateX(-50%);
     width: min(88vw, 420px);
     height: 100%;
+    touch-action: pan-y;
   }
 
   .stage-fallback,
@@ -3276,7 +3306,7 @@ main {
   }
 
   .orbital-runway {
-    height: 260svh;
+    height: 180svh;
   }
 
   .orbital-sticky {
@@ -3292,9 +3322,9 @@ main {
   }
 
   .orbital-pillar {
-    top: clamp(280px, 38svh, 336px);
-    bottom: 10%;
-    width: 92px;
+    top: clamp(232px, 34svh, 286px);
+    bottom: 12%;
+    width: 84px;
   }
 
   .orbital-marquee {
@@ -3417,10 +3447,19 @@ main {
 }
 
 @media (max-width: 560px) {
+  .contact-status {
+    font-size: 0.8rem;
+    gap: 8px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .scroll-note {
-    right: 8px;
-    bottom: 92px;
-    width: 124px;
+    right: 6px;
+    bottom: 18px;
+    width: 104px;
   }
 
   .scroll-note-frame {

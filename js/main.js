@@ -1,11 +1,11 @@
 import Lenis from 'lenis';
-import { PortfolioStage3D } from './scene3d.js?v=4';
-import { HatStage3D } from './hatstage3d.js';
+import { PortfolioStage3D } from './scene3d.js?v=5';
+import { HatStage3D } from './hatstage3d.js?v=2';
 import { WorksShowcase } from './works.js?v=10';
 import { OrbitalPosterDial } from './orbitaldial.js?v=3';
 import { CertLinearRail } from './certsrail.js?v=9';
 import { CodeDossierTyper } from './codeterminal.js?v=5';
-import { FastScrollNotes } from './scrollnotes.js?v=4';
+import { FastScrollNotes } from './scrollnotes.js?v=5';
 
 const canvas = document.getElementById('stage-3d');
 const pageHome = document.getElementById('page-home');
@@ -917,9 +917,20 @@ function syncAllMetrics() {
   if (active) moveNavPill(active);
 }
 
-window.addEventListener('resize', syncAllMetrics);
+let lastViewportW = window.innerWidth || 0;
+let lastViewportH = window.innerHeight || 0;
 
-if ('ResizeObserver' in window) {
+window.addEventListener('resize', () => {
+  const nw = window.innerWidth || 0;
+  const nh = window.innerHeight || 0;
+  // Prevent full WebGL/layout thrash during mobile URL-bar collapse/expand
+  if (nw <= 900 && nw === lastViewportW && Math.abs(nh - lastViewportH) < 120) return;
+  lastViewportW = nw;
+  lastViewportH = nh;
+  syncAllMetrics();
+});
+
+if ('ResizeObserver' in window && (window.innerWidth || 1280) > 900) {
   const ro = new ResizeObserver(() => {
     syncAllMetrics();
   });
