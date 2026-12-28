@@ -241,21 +241,15 @@ export class CertLinearRail {
       }
     });
 
-    // Horizontal swipe/drag on mobile / touch & compact portrait Desktop-site mode (1:1 finger tracking)
+    // Horizontal swipe/drag when in compact static mode (e.g. Android Desktop-site portrait)
     this.stage?.addEventListener('pointerdown', (e) => {
-      const allowSwipe = this.metrics.isStaticBand || (window.innerWidth || 1280) <= 900 || e.pointerType === 'touch';
-      if (!allowSwipe) return;
+      if (!this.metrics.isStaticBand) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pointerDown = true;
       this.pointerId = e.pointerId;
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
-      this.dragLastX = e.clientX;
-      this.dragLastT = performance.now();
-      this.dragVelX = 0;
-      this.dragDx = 0;
       this.dragStartFloat = this.currentFloat;
-      this.dragStartAnchorIdx = Math.round(this.currentFloat);
       this.dragIntent = null;
       this.dragging = false;
     });
@@ -274,9 +268,6 @@ export class CertLinearRail {
         if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15) {
           this.dragIntent = 'h';
           this.dragging = true;
-          this.dragLastX = e.clientX;
-          this.dragLastT = performance.now();
-          this.dragVelX = 0;
           try {
             this.stage.setPointerCapture(e.pointerId);
           } catch (_) {
@@ -288,41 +279,22 @@ export class CertLinearRail {
       }
       if (this.dragIntent === 'h') {
         if (e.cancelable) e.preventDefault();
-        const now = performance.now();
-        const dtMs = Math.max(4, now - (this.dragLastT || now));
-        const instantVx = (e.clientX - (this.dragLastX ?? e.clientX)) / dtMs;
-        this.dragVelX = this.dragVelX * 0.65 + instantVx * 0.35;
-        this.dragLastX = e.clientX;
-        this.dragLastT = now;
-        this.dragDx = dx;
-        const pxPerCard = Math.max(110, this.metrics.stepX * 0.85);
+        const pxPerCard = Math.max(120, this.metrics.stepX * 0.72);
         const maxIdx = this.items.length - 1;
-        const raw = this.dragStartFloat - dx / pxPerCard;
-        // Soft rubber-band resistance past first/last certificate
-        if (raw < 0) {
-          this.currentFloat = raw * 0.26;
-        } else if (raw > maxIdx) {
-          this.currentFloat = maxIdx + (raw - maxIdx) * 0.26;
-        } else {
-          this.currentFloat = raw;
-        }
-        this.targetIdx = clamp(this.currentFloat, 0, maxIdx);
+        this.currentFloat = clamp(this.dragStartFloat - dx / pxPerCard, 0, maxIdx);
+        this.targetIdx = this.currentFloat;
       }
     });
 
     const endDrag = (e) => {
       if (!this.pointerDown || (e.pointerId !== undefined && e.pointerId !== this.pointerId)) return;
       const wasH = this.dragIntent === 'h';
-      const dx = this.dragDx || (e.clientX - this.dragStartX);
-      const vx = this.dragVelX || 0;
+      const dx = e.clientX - this.dragStartX;
       const pid = this.pointerId;
-      const startIdx = clamp(this.dragStartAnchorIdx ?? Math.round(this.currentFloat), 0, this.items.length - 1);
       this.pointerDown = false;
       this.pointerId = null;
       this.dragIntent = null;
       this.dragging = false;
-      this.dragDx = 0;
-      this.dragVelX = 0;
       if (wasH) {
         try {
           this.stage.releasePointerCapture(pid);
@@ -332,18 +304,7 @@ export class CertLinearRail {
         if (Math.abs(dx) > 8) {
           this.suppressClickUntil = performance.now() + 250;
         }
-        if (e.type === 'pointerup' || (e.type === 'pointercancel' && (Math.abs(dx) >= 28 || Math.abs(vx) > 0.22))) {
-          const maxIdx = this.items.length - 1;
-          let nextIdx = clamp(Math.round(this.currentFloat), 0, maxIdx);
-          if ((Math.abs(vx) > 0.22 || Math.abs(dx) >= 32) && nextIdx === startIdx) {
-            const dir = Math.abs(vx) > 0.22 ? (vx < 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
-            nextIdx = clamp(startIdx + dir, 0, maxIdx);
-          }
-          this.targetIdx = nextIdx;
-          if (!this.metrics.isStaticBand) {
-            this.scrollToIndex(nextIdx);
-          }
-        }
+        this.targetIdx = clamp(Math.round(this.currentFloat), 0, this.items.length - 1);
       }
     };
     this.stage?.addEventListener('pointerup', endDrag);
@@ -357,7 +318,7 @@ export class CertLinearRail {
     const vw = window.innerWidth || 1280;
     const runwayTop = this.runway.offsetTop;
     const runwayHeight = this.runway.offsetHeight || vh * 3;
-    const isStaticBand = runwayHeight <= vh + 40 || vw <= 900;
+    const isStaticBand = runwayHeight <= vh + 40;
     const scrollSpan = Math.max(1, runwayHeight - vh);
 
     const sampleCard = this.cards[0]?.el;
@@ -397,7 +358,7 @@ export class CertLinearRail {
     const maxIdx = Math.max(1, count - 1);
     let rawProgress;
 
-    if (isStaticBand || this.dragging) {
+    if (isStaticBand) {
       const dt = Number.isFinite(timeMs) && Number.isFinite(this.lastTimeMs)
         ? clamp((timeMs - this.lastTimeMs) / 1000, 0.001, 0.05)
         : 1 / 60;
@@ -410,7 +371,6 @@ export class CertLinearRail {
           this.currentFloat += diff * (1 - Math.exp(-dt * 12));
         }
       }
-      // Preserve rubber-band position during drag; clamp progress bar only
       rawProgress = clamp(this.currentFloat / maxIdx, 0, 1);
     } else {
       rawProgress = clamp((scrollY - runwayTop) / scrollSpan, 0, 1);
@@ -418,13 +378,13 @@ export class CertLinearRail {
       this.targetIdx = Math.round(this.currentFloat);
     }
 
-    if (!force && !this.dragging && Math.abs(rawProgress - this.lastProgress) < 0.00025) {
+    if (!force && Math.abs(rawProgress - this.lastProgress) < 0.00025) {
       return;
     }
     this.lastProgress = rawProgress;
 
-    const activeFloat = isStaticBand ? this.currentFloat : rawProgress * (count - 1);
-    const activeIdx = clamp(Math.round(activeFloat), 0, maxIdx);
+    const activeFloat = rawProgress * (count - 1);
+    const activeIdx = Math.round(activeFloat);
 
     for (let i = 0; i < count; i++) {
       const card = this.cards[i];

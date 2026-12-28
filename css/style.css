@@ -2079,7 +2079,6 @@ main {
   max-height: 540px;
   width: 100%;
   overflow: clip;
-  touch-action: pan-y;
   background: transparent;
   border: none;
   outline: none;
@@ -2219,22 +2218,11 @@ main {
 
 @media (max-width: 900px) {
   .certs-runway {
-    height: auto;
+    height: 200svh;
   }
 
   .certs-sticky {
-    position: relative;
-    height: auto;
-    min-height: 540px;
-    padding: 64px 0 28px;
-    gap: 18px;
-  }
-
-  .certs-cinema-band {
-    height: clamp(270px, 64vw, 350px);
-    min-height: 270px;
-    max-height: 360px;
-    flex: none;
+    padding: 68px 0 24px;
   }
 
   .cert-card {
@@ -3171,18 +3159,16 @@ main {
   }
 
   .orbital-runway {
-    height: auto;
+    height: 185svh;
   }
 
   .orbital-sticky {
-    position: relative;
-    height: clamp(660px, 92svh, 800px);
     --orb-card-w: clamp(180px, 28vw, 224px);
   }
 
   .orbital-pillar {
-    top: clamp(232px, 32svh, 290px);
-    bottom: 24%;
+    top: clamp(264px, 36svh, 316px);
+    bottom: 6%;
     width: clamp(92px, 18vw, 136px);
   }
 
@@ -3374,12 +3360,10 @@ main {
   }
 
   .orbital-runway {
-    height: auto;
+    height: 180svh;
   }
 
   .orbital-sticky {
-    position: relative;
-    height: clamp(620px, 94svh, 740px);
     --orb-card-w: clamp(152px, 44vw, 188px);
   }
 
@@ -3392,8 +3376,8 @@ main {
   }
 
   .orbital-pillar {
-    top: clamp(210px, 32svh, 256px);
-    bottom: 26%;
+    top: clamp(232px, 34svh, 286px);
+    bottom: 12%;
     width: 84px;
   }
 
