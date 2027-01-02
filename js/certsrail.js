@@ -118,6 +118,18 @@ function clamp(v, min = 0, max = 1) {
   return Math.min(max, Math.max(min, v));
 }
 
+function mapScrollToIdx(scrollP, maxIdx, anchor) {
+  if (!anchor) return scrollP * maxIdx;
+  const { s0, i0 } = anchor;
+  if (Math.abs(scrollP - s0) <= 0.0005) return i0;
+  if (scrollP > s0) {
+    if (s0 >= 0.999) return i0;
+    return i0 + ((scrollP - s0) / (1 - s0)) * (maxIdx - i0);
+  }
+  if (s0 <= 0.001) return i0;
+  return i0 - ((s0 - scrollP) / s0) * i0;
+}
+
 /**
  * Pure 2D flat horizontal linear certificate rail driven by Lenis scroll.
  * Zero layout reads inside renderFrame(); only GPU transform / opacity / zIndex updates.
@@ -141,14 +153,21 @@ export class CertLinearRail {
     this.cards = [];
     this.lastActiveIdx = -1;
     this.lastProgress = -1;
+    this.lastScrollP = 0;
     this.currentFloat = 0;
     this.targetIdx = 0;
+    this.manualAnchor = null;
     this.lastTimeMs = NaN;
     this.pointerDown = false;
     this.pointerId = null;
     this.dragStartX = 0;
     this.dragStartY = 0;
+    this.dragLastX = 0;
+    this.dragLastT = 0;
+    this.dragVelX = 0;
+    this.dragDx = 0;
     this.dragStartFloat = 0;
+    this.dragStartAnchorIdx = 0;
     this.dragIntent = null;
     this.dragging = false;
     this.suppressClickUntil = 0;
@@ -214,14 +233,21 @@ export class CertLinearRail {
     });
   }
 
+  _getControlBaseIdx() {
+    if (this.manualAnchor && Math.abs(this.lastScrollP - this.manualAnchor.s0) < 0.02) {
+      return this.manualAnchor.i0;
+    }
+    return Math.max(0, this.lastActiveIdx);
+  }
+
   _bindControls() {
     this.prevBtn?.addEventListener('click', () => {
-      const next = Math.max(0, this.lastActiveIdx - 1);
+      const next = Math.max(0, this._getControlBaseIdx() - 1);
       this.scrollToIndex(next);
     });
 
     this.nextBtn?.addEventListener('click', () => {
-      const next = Math.min(this.items.length - 1, this.lastActiveIdx + 1);
+      const next = Math.min(this.items.length - 1, this._getControlBaseIdx() + 1);
       this.scrollToIndex(next);
     });
 
@@ -234,22 +260,30 @@ export class CertLinearRail {
     this.stage?.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        this.scrollToIndex(Math.min(this.items.length - 1, this.lastActiveIdx + 1));
+        this.scrollToIndex(Math.min(this.items.length - 1, this._getControlBaseIdx() + 1));
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        this.scrollToIndex(Math.max(0, this.lastActiveIdx - 1));
+        this.scrollToIndex(Math.max(0, this._getControlBaseIdx() - 1));
       }
     });
 
-    // Horizontal swipe/drag when in compact static mode (e.g. Android Desktop-site portrait)
+    // Horizontal one-by-one swipe/drag (works seamlessly alongside vertical scroll motion!)
     this.stage?.addEventListener('pointerdown', (e) => {
-      if (!this.metrics.isStaticBand) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.pointerDown = true;
       this.pointerId = e.pointerId;
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
-      this.dragStartFloat = this.currentFloat;
+      this.dragLastX = e.clientX;
+      this.dragLastT = performance.now();
+      this.dragVelX = 0;
+      this.dragDx = 0;
+      const maxIdx = Math.max(0, this.items.length - 1);
+      const anchorFresh = this.manualAnchor && Math.abs(this.lastScrollP - this.manualAnchor.s0) < 0.02;
+      this.dragStartFloat = clamp(this.currentFloat, 0, maxIdx);
+      this.dragStartAnchorIdx = anchorFresh && Math.abs(this.manualAnchor.i0 - this.currentFloat) < 0.95
+        ? this.manualAnchor.i0
+        : clamp(Math.round(this.currentFloat), 0, maxIdx);
       this.dragIntent = null;
       this.dragging = false;
     });
@@ -259,15 +293,20 @@ export class CertLinearRail {
       const dx = e.clientX - this.dragStartX;
       const dy = e.clientY - this.dragStartY;
       if (this.dragIntent === null) {
-        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(dy);
+        if (absDy > 7 && absDy >= absDx * 0.9) {
           this.pointerDown = false;
           this.pointerId = null;
           this.dragIntent = 'v';
           return;
         }
-        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        if (absDx >= 8 && absDx > absDy * 1.15) {
           this.dragIntent = 'h';
           this.dragging = true;
+          this.dragLastX = e.clientX;
+          this.dragLastT = performance.now();
+          this.dragVelX = 0;
           try {
             this.stage.setPointerCapture(e.pointerId);
           } catch (_) {
@@ -279,22 +318,40 @@ export class CertLinearRail {
       }
       if (this.dragIntent === 'h') {
         if (e.cancelable) e.preventDefault();
-        const pxPerCard = Math.max(120, this.metrics.stepX * 0.72);
-        const maxIdx = this.items.length - 1;
-        this.currentFloat = clamp(this.dragStartFloat - dx / pxPerCard, 0, maxIdx);
-        this.targetIdx = this.currentFloat;
+        const now = performance.now();
+        const dtMs = Math.max(4, now - (this.dragLastT || now));
+        const instantVx = (e.clientX - (this.dragLastX ?? e.clientX)) / dtMs;
+        this.dragVelX = this.dragVelX * 0.65 + instantVx * 0.35;
+        this.dragLastX = e.clientX;
+        this.dragLastT = now;
+        this.dragDx = dx;
+        const pxPerCard = Math.max(115, this.metrics.stepX * 0.85);
+        const maxIdx = Math.max(0, this.items.length - 1);
+        const rawDelta = clamp(-dx / pxPerCard, -1.2, 1.2);
+        const raw = this.dragStartFloat + rawDelta;
+        if (raw < 0) {
+          this.currentFloat = raw * 0.26;
+        } else if (raw > maxIdx) {
+          this.currentFloat = maxIdx + (raw - maxIdx) * 0.26;
+        } else {
+          this.currentFloat = raw;
+        }
       }
     });
 
     const endDrag = (e) => {
       if (!this.pointerDown || (e.pointerId !== undefined && e.pointerId !== this.pointerId)) return;
       const wasH = this.dragIntent === 'h';
-      const dx = e.clientX - this.dragStartX;
+      const dx = this.dragDx;
+      const vx = this.dragVelX || 0;
+      const startIdx = this.dragStartAnchorIdx;
       const pid = this.pointerId;
       this.pointerDown = false;
       this.pointerId = null;
       this.dragIntent = null;
       this.dragging = false;
+      this.dragDx = 0;
+      this.dragVelX = 0;
       if (wasH) {
         try {
           this.stage.releasePointerCapture(pid);
@@ -304,7 +361,17 @@ export class CertLinearRail {
         if (Math.abs(dx) > 8) {
           this.suppressClickUntil = performance.now() + 250;
         }
-        this.targetIdx = clamp(Math.round(this.currentFloat), 0, this.items.length - 1);
+        if (e.type === 'pointerup' || (e.type === 'pointercancel' && (Math.abs(dx) >= 26 || Math.abs(vx) > 0.18))) {
+          const maxIdx = Math.max(0, this.items.length - 1);
+          let nextIdx = startIdx;
+          if (Math.abs(vx) > 0.18 || Math.abs(dx) >= 28) {
+            const dir = Math.abs(vx) > 0.18 ? (vx < 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
+            nextIdx = clamp(startIdx + dir, 0, maxIdx);
+          }
+          // Anchor at current scroll position — zero vertical scroll jump or bounce-back!
+          this.targetIdx = nextIdx;
+          this.manualAnchor = { s0: this.lastScrollP, i0: nextIdx };
+        }
       }
     };
     this.stage?.addEventListener('pointerup', endDrag);
@@ -341,10 +408,13 @@ export class CertLinearRail {
 
   scrollToIndex(idx) {
     const clampedIdx = clamp(idx, 0, this.items.length - 1);
-    if (this.metrics.isStaticBand) {
+    const vw = window.innerWidth || 1280;
+    if (this.metrics.isStaticBand || vw <= 900) {
       this.targetIdx = clampedIdx;
+      this.manualAnchor = { s0: this.lastScrollP, i0: clampedIdx };
       return;
     }
+    this.manualAnchor = null;
     const frac = this.items.length > 1 ? clampedIdx / (this.items.length - 1) : 0;
     const targetY = this.metrics.runwayTop + frac * this.metrics.scrollSpan;
     this.onRequestScroll(targetY);
@@ -353,38 +423,57 @@ export class CertLinearRail {
   renderFrame(scrollY, force = false, timeMs = NaN) {
     if (!this.metrics.ready || this.cards.length === 0) return;
 
-    const { runwayTop, scrollSpan, stepX, isStaticBand } = this.metrics;
+    const { runwayTop, scrollSpan, stepX, isStaticBand, viewH } = this.metrics;
+    const runwayHeight = scrollSpan + viewH;
     const count = this.items.length;
     const maxIdx = Math.max(1, count - 1);
-    let rawProgress;
+    const scrollP = isStaticBand ? this.lastScrollP : clamp((scrollY - runwayTop) / scrollSpan, 0, 1);
+    this.lastScrollP = scrollP;
 
-    if (isStaticBand) {
-      const dt = Number.isFinite(timeMs) && Number.isFinite(this.lastTimeMs)
-        ? clamp((timeMs - this.lastTimeMs) / 1000, 0.001, 0.05)
-        : 1 / 60;
-      if (Number.isFinite(timeMs)) this.lastTimeMs = timeMs;
-      if (!this.dragging) {
-        const diff = this.targetIdx - this.currentFloat;
-        if (Math.abs(diff) < 0.001) {
-          this.currentFloat = this.targetIdx;
-        } else {
-          this.currentFloat += diff * (1 - Math.exp(-dt * 12));
-        }
+    // Reset manual swipe anchor cleanly once user scrolls far away from Certifications
+    if (!this.dragging && this.manualAnchor && !isStaticBand) {
+      if (scrollY < runwayTop - viewH * 0.9 || scrollY > runwayTop + runwayHeight + viewH * 0.9) {
+        this.manualAnchor = null;
       }
-      rawProgress = clamp(this.currentFloat / maxIdx, 0, 1);
-    } else {
-      rawProgress = clamp((scrollY - runwayTop) / scrollSpan, 0, 1);
-      this.currentFloat = rawProgress * maxIdx;
-      this.targetIdx = Math.round(this.currentFloat);
     }
 
-    if (!force && Math.abs(rawProgress - this.lastProgress) < 0.00025) {
+    const dt = Number.isFinite(timeMs) && Number.isFinite(this.lastTimeMs)
+      ? clamp((timeMs - this.lastTimeMs) / 1000, 0.001, 0.05)
+      : 1 / 60;
+    if (Number.isFinite(timeMs)) this.lastTimeMs = timeMs;
+
+    if (this.dragging) {
+      // 1:1 live drag tracking handled directly in pointermove
+    } else if (isStaticBand || this.manualAnchor) {
+      const targetFloat = isStaticBand
+        ? this.targetIdx
+        : mapScrollToIdx(scrollP, maxIdx, this.manualAnchor);
+      const diff = targetFloat - this.currentFloat;
+      if (force || Math.abs(diff) < 0.001) {
+        this.currentFloat = targetFloat;
+      } else {
+        this.currentFloat += diff * (1 - Math.exp(-dt * 14));
+      }
+    } else {
+      const targetFloat = scrollP * maxIdx;
+      const diff = targetFloat - this.currentFloat;
+      if (force || Math.abs(diff) < 0.001) {
+        this.currentFloat = targetFloat;
+      } else {
+        this.currentFloat += diff * (1 - Math.exp(-dt * 20));
+      }
+      this.targetIdx = Math.round(targetFloat);
+    }
+
+    const rawProgress = clamp(this.currentFloat / maxIdx, 0, 1);
+    if (!force && !this.dragging && Math.abs(rawProgress - this.lastProgress) < 0.00025 && Math.abs((this.lastRenderedFloat ?? -99) - this.currentFloat) < 0.0008) {
       return;
     }
     this.lastProgress = rawProgress;
+    this.lastRenderedFloat = this.currentFloat;
 
-    const activeFloat = rawProgress * (count - 1);
-    const activeIdx = Math.round(activeFloat);
+    const activeFloat = this.currentFloat;
+    const activeIdx = clamp(Math.round(activeFloat), 0, maxIdx);
 
     for (let i = 0; i < count; i++) {
       const card = this.cards[i];

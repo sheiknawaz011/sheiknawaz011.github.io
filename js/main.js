@@ -2,8 +2,8 @@ import Lenis from 'lenis';
 import { PortfolioStage3D } from './scene3d.js?v=10';
 import { HatStage3D } from './hatstage3d.js?v=2';
 import { WorksShowcase } from './works.js?v=14';
-import { OrbitalPosterDial } from './orbitaldial.js?v=8';
-import { CertLinearRail } from './certsrail.js?v=13';
+import { OrbitalPosterDial } from './orbitaldial.js?v=9';
+import { CertLinearRail } from './certsrail.js?v=14';
 import { CodeDossierTyper } from './codeterminal.js?v=5';
 import { FastScrollNotes } from './scrollnotes.js?v=5';
 

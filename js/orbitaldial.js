@@ -111,6 +111,18 @@ function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
 
+function mapScrollToIdx(scrollP, maxIdx, anchor) {
+  if (!anchor) return scrollP * maxIdx;
+  const { s0, i0 } = anchor;
+  if (Math.abs(scrollP - s0) <= 0.0005) return i0;
+  if (scrollP > s0) {
+    if (s0 >= 0.999) return i0;
+    return i0 + ((scrollP - s0) / (1 - s0)) * (maxIdx - i0);
+  }
+  if (s0 <= 0.001) return i0;
+  return i0 - ((s0 - scrollP) / s0) * i0;
+}
+
 function wrapNegativeStride(value, stride) {
   return (((value % stride) + stride) % stride) - stride;
 }
@@ -180,7 +192,9 @@ export class OrbitalPosterDial {
 
     this.currentIdx = 0;
     this.lastScrollTarget = 0;
+    this.lastScrollP = 0;
     this.panOffset = 0;
+    this.manualAnchor = null;
     this.commandedIdx = null;
     this.commandedUntil = 0;
 
@@ -199,7 +213,13 @@ export class OrbitalPosterDial {
     this.pointerId = null;
     this.dragStartX = 0;
     this.dragStartY = 0;
+    this.dragLastX = 0;
+    this.dragLastT = 0;
+    this.dragVelX = 0;
     this.dragDx = 0;
+    this.dragStartIdx = 0;
+    this.dragStartAnchorIdx = 0;
+    this.dragFloat = 0;
     this.dragStartPanOffset = 0;
     this.dragIntent = null;
     this.captured = false;
@@ -401,24 +421,32 @@ export class OrbitalPosterDial {
 
     const clamped = clamp(Math.round(targetIdx), 0, this.maxIdx);
     const scrollable = this.metrics.runwayHeight - this.metrics.viewH;
+    const useManual = this.metrics.isStaticBand || this.metrics.viewW <= 900 || !this.onRequestScroll || scrollable <= 1;
 
+    if (useManual) {
+      // Keep vertical scroll untouched on mobile/compact views so Prev/Next/card tap never bounce back
+      this.commandedIdx = null;
+      this.commandedUntil = 0;
+      this.panOffset = 0;
+      this.manualAnchor = { s0: this.lastScrollP, i0: clamped };
+      return;
+    }
+
+    this.manualAnchor = null;
+    this.panOffset = 0;
     this.commandedIdx = clamped;
     this.commandedUntil = performance.now() + 900;
-
-    if (this.onRequestScroll && !this.metrics.isStaticBand && scrollable > 1) {
-      this.panOffset = 0;
-      this.onRequestScroll(this._scrollYForIndex(clamped));
-    } else {
-      this.panOffset = clamp(clamped - this.lastScrollTarget, -this.lastScrollTarget, this.maxIdx - this.lastScrollTarget);
-    }
+    this.onRequestScroll(this._scrollYForIndex(clamped));
   }
 
   stepBy(delta) {
     const now = performance.now();
-    const base =
-      this.commandedIdx !== null && now < this.commandedUntil
-        ? this.commandedIdx
-        : this._getActiveIndex();
+    const anchorFresh = this.manualAnchor && Math.abs(this.lastScrollP - this.manualAnchor.s0) < 0.02;
+    const base = anchorFresh
+      ? this.manualAnchor.i0
+      : (this.commandedIdx !== null && now < this.commandedUntil
+          ? this.commandedIdx
+          : this._getActiveIndex());
     this.goTo(base + delta);
   }
 
@@ -441,8 +469,17 @@ export class OrbitalPosterDial {
     this.pointerId = e.pointerId;
     this.dragStartX = e.clientX;
     this.dragStartY = e.clientY;
+    this.dragLastX = e.clientX;
+    this.dragLastT = performance.now();
+    this.dragVelX = 0;
     this.dragDx = 0;
-    this.dragStartPanOffset = this.panOffset;
+    // Anchor directly to live rendered card position so grabbing mid-motion never jumps
+    const anchorFresh = this.manualAnchor && Math.abs(this.lastScrollP - this.manualAnchor.s0) < 0.02;
+    this.dragStartIdx = clamp(this.currentIdx, 0, this.maxIdx);
+    this.dragStartAnchorIdx = anchorFresh && Math.abs(this.manualAnchor.i0 - this.currentIdx) < 0.95
+      ? this.manualAnchor.i0
+      : clamp(Math.round(this.currentIdx), 0, this.maxIdx);
+    this.dragFloat = this.dragStartIdx;
     this.dragIntent = null;
     this.captured = false;
     this.dragging = false;
@@ -460,16 +497,19 @@ export class OrbitalPosterDial {
       const absDx = Math.abs(dx);
       const absDy = Math.abs(dy);
 
-      if (absDy > DRAG_CANCEL_VERTICAL_PX && absDy > absDx * 1.15) {
+      if (absDy > 7 && absDy >= absDx * 0.9) {
         this.pointerDown = false;
         this.pointerId = null;
         this.dragIntent = 'v';
         return;
       }
 
-      if (absDx > DRAG_INTENT_PX && absDx > absDy * 1.15) {
+      if (absDx >= Math.max(DRAG_INTENT_PX, 8) && absDx > absDy * 1.15) {
         this.dragIntent = 'h';
         this.dragging = true;
+        this.dragLastX = e.clientX;
+        this.dragLastT = performance.now();
+        this.dragVelX = 0;
         if (this.viewport && typeof this.viewport.setPointerCapture === 'function') {
           try {
             this.viewport.setPointerCapture(e.pointerId);
@@ -485,11 +525,27 @@ export class OrbitalPosterDial {
 
     if (this.dragIntent === 'h') {
       if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      const dtMs = Math.max(4, now - (this.dragLastT || now));
+      const instantVx = (e.clientX - (this.dragLastX ?? e.clientX)) / dtMs;
+      this.dragVelX = this.dragVelX * 0.65 + instantVx * 0.35;
+      this.dragLastX = e.clientX;
+      this.dragLastT = now;
       this.dragDx = dx;
-      const desiredPan = this.dragStartPanOffset - dx / this.metrics.dragPxPerCard;
-      const minPan = -this.lastScrollTarget;
-      const maxPan = this.maxIdx - this.lastScrollTarget;
-      this.panOffset = clamp(desiredPan, minPan, maxPan);
+
+      const cardStepPx = this.metrics.viewW <= 900
+        ? Math.max(115, Math.min(200, this.metrics.viewW * 0.44))
+        : this.metrics.dragPxPerCard;
+      // Keep visual drag clamped tightly around one card step so gestures feel strictly one-by-one
+      const rawDelta = clamp(-dx / cardStepPx, -1.2, 1.2);
+      const rawIdx = this.dragStartIdx + rawDelta;
+      if (rawIdx < 0) {
+        this.dragFloat = rawIdx * 0.26;
+      } else if (rawIdx > this.maxIdx) {
+        this.dragFloat = this.maxIdx + (rawIdx - this.maxIdx) * 0.26;
+      } else {
+        this.dragFloat = rawIdx;
+      }
     }
   }
 
@@ -498,6 +554,8 @@ export class OrbitalPosterDial {
 
     const wasHorizontal = this.dragIntent === 'h';
     const dx = this.dragDx;
+    const vx = this.dragVelX || 0;
+    const startIdx = clamp(this.dragStartAnchorIdx, 0, this.maxIdx);
     const pointerId = this.pointerId;
     const wasCaptured = this.captured;
 
@@ -507,6 +565,7 @@ export class OrbitalPosterDial {
     this.captured = false;
     this.dragging = false;
     this.dragDx = 0;
+    this.dragVelX = 0;
 
     if (wasCaptured && this.viewport && typeof this.viewport.releasePointerCapture === 'function') {
       try {
@@ -520,9 +579,17 @@ export class OrbitalPosterDial {
       if (Math.abs(dx) > CLICK_SUPPRESS_DX) {
         this.suppressClickUntil = performance.now() + CLICK_SUPPRESS_MS;
       }
-      if (e.type === 'pointerup') {
-        const nearest = clamp(Math.round(this.lastScrollTarget + this.panOffset), 0, this.maxIdx);
-        this.goTo(nearest);
+      if (e.type === 'pointerup' || (e.type === 'pointercancel' && (Math.abs(dx) >= 26 || Math.abs(vx) > 0.18))) {
+        let nextIdx = startIdx;
+        if (Math.abs(vx) > 0.18 || Math.abs(dx) >= 28) {
+          const dir = Math.abs(vx) > 0.18 ? (vx < 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
+          nextIdx = clamp(startIdx + dir, 0, this.maxIdx);
+        }
+        // Anchor seamlessly at current scroll position — NEVER call lenis.scrollTo() or reset offset to 0!
+        this.commandedIdx = null;
+        this.commandedUntil = 0;
+        this.panOffset = 0;
+        this.manualAnchor = { s0: this.lastScrollP, i0: nextIdx };
       }
     }
   }
@@ -703,27 +770,28 @@ export class OrbitalPosterDial {
     const scrollP = isStaticBand
       ? (this.maxIdx > 0 ? clamp(this.currentIdx / this.maxIdx, 0, 1) : 0)
       : clamp((Math.round(y) - runwayTop) / scrollable, 0, 1);
-    const scrollTarget = isStaticBand ? 0 : scrollP * this.maxIdx;
-    const prevScrollTarget = this.lastScrollTarget;
-    this.lastScrollTarget = scrollTarget;
+    this.lastScrollP = scrollP;
 
-    if (!this.dragging && this.panOffset !== 0 && (isStaticBand || !this.onRequestScroll)) {
-      // Keep manual panOffset when standalone or in compact portrait desktop-site mode.
-    } else if (!this.dragging && this.panOffset !== 0 && Math.abs(scrollTarget - prevScrollTarget) > 0.002) {
-      // Scroll takes precedence smoothly if user scrolls while a panOffset lingers.
-      const decay = Math.exp(-dt * 10);
-      this.panOffset = Math.abs(this.panOffset) < 0.002 ? 0 : this.panOffset * decay;
+    // Reset manual swipe anchor cleanly once user has scrolled far past the section
+    if (!this.dragging && this.manualAnchor && !isStaticBand) {
+      if (y < runwayTop - viewH * 0.9 || y > runwayTop + runwayHeight + viewH * 0.9) {
+        this.manualAnchor = null;
+      }
     }
 
-    let targetIdx = clamp(scrollTarget + this.panOffset, 0, this.maxIdx);
-    if (this.commandedIdx !== null) {
+    const scrollTarget = isStaticBand
+      ? (this.manualAnchor ? this.manualAnchor.i0 : 0)
+      : mapScrollToIdx(scrollP, this.maxIdx, this.manualAnchor);
+    this.lastScrollTarget = scrollTarget;
+
+    let targetIdx = this.dragging
+      ? this.dragFloat
+      : clamp(scrollTarget, 0, this.maxIdx);
+    if (!this.dragging && !this.manualAnchor && this.commandedIdx !== null) {
       if (performance.now() >= this.commandedUntil || Math.abs(scrollTarget - this.commandedIdx) < 0.02) {
         this.commandedIdx = null;
         this.commandedUntil = 0;
-      } else if (
-        !this.dragging &&
-        Math.abs(scrollTarget - this.commandedIdx) > Math.abs(this.currentIdx - this.commandedIdx)
-      ) {
+      } else if (Math.abs(scrollTarget - this.commandedIdx) > Math.abs(this.currentIdx - this.commandedIdx)) {
         targetIdx = this.commandedIdx;
       }
     }
@@ -752,15 +820,15 @@ export class OrbitalPosterDial {
 
     this.wasOffscreen = false;
 
-    if (!this.hasRendered || reducedMotion) {
+    if (!this.hasRendered || reducedMotion || this.dragging) {
+      // 1:1 instant fingertip lock while dragging horizontally
       this.currentIdx = targetIdx;
     } else {
       const diff = targetIdx - this.currentIdx;
       if (Math.abs(diff) < EPSILON) {
         this.currentIdx = targetIdx;
       } else {
-        const rate = this.dragging ? 28 : 16;
-        this.currentIdx += diff * (1 - Math.exp(-dt * rate));
+        this.currentIdx += diff * (1 - Math.exp(-dt * 14));
       }
     }
 
